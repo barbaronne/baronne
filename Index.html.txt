@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#14110f; --card:#1f1a17; --ink:#f4ece4; --muted:#a8998c; --accent:#d9a441; --ok:#5fb07a; --stop:#d36a4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif; }
+  main { max-width:420px; margin:0 auto; padding:28px 18px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; letter-spacing:.3px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  h3 { font-size:14px; color:var(--accent); text-transform:uppercase; letter-spacing:.5px; margin:18px 0 6px; }
+  .clock { font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; margin:18px 0 4px; }
+  .date { color:var(--muted); margin-bottom:22px; text-transform:capitalize; }
+  .card { background:var(--card); border-radius:16px; padding:18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  select, input, textarea { width:100%; font-size:18px; padding:14px; border-radius:12px; border:1px solid #3a322c; background:#120f0d; color:var(--ink); margin-bottom:14px; font-family:inherit; }
+  input[type=password] { letter-spacing:6px; text-align:center; }
+  textarea { font-size:15px; min-height:70px; }
+  button { width:100%; font-size:19px; font-weight:700; padding:18px; border:0; border-radius:14px; cursor:pointer; }
+  .primary { background:var(--accent); color:#1b1307; }
+  .in { background:var(--ok); color:#0d1f13; }
+  .out { background:var(--stop); color:#2a0d06; }
+  .neutral { background:#3a322c; color:var(--ink); }
+  .ghost { background:transparent; color:var(--muted); font-weight:500; font-size:15px; padding:12px; margin-top:8px; }
+  .stack button + button { margin-top:10px; }
+  .status { font-size:17px; margin:0 0 14px; }
+  .hint { color:var(--muted); font-size:14px; margin:0 0 12px; }
+  .done { color:var(--muted); font-size:14px; margin:12px 0 0; }
+  .task { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #2c2521; font-size:16px; line-height:1.35; }
+  .task input { width:24px; height:24px; margin:0; flex:0 0 24px; accent-color:var(--ok); }
+  .task .ph { color:var(--accent); font-size:12px; display:block; }
+  .count { font-size:15px; margin:14px 0; }
+  .recap { background:#120f0d; border-radius:12px; padding:12px; font-size:14px; margin-bottom:14px; color:var(--muted); }
+  .recap b { color:var(--ink); }
+  .msg { margin-top:14px; padding:12px; border-radius:10px; font-size:15px; display:none; }
+  .msg.ok { display:block; background:#1d3326; color:#bfe6cb; }
+  .msg.err { display:block; background:#3a1c15; color:#f3c3b6; }
+  .inv { padding:12px 0; border-bottom:1px solid #2c2521; }
+  .inv .nm { font-size:16px; margin-bottom:8px; }
+  .inv .row3 { display:flex; gap:8px; }
+  .inv .row3 div { flex:1; }
+  .inv .row3 label { font-size:11px; margin:0 0 3px; }
+  .inv .row3 input { margin:0; padding:10px; font-size:17px; letter-spacing:0; text-align:center; }
+  .inv .tot { font-size:13px; color:var(--muted); margin-top:6px; }
+  .chips { display:flex; gap:8px; margin-top:8px; }
+  .chip { flex:1; padding:10px; font-size:14px; font-weight:600; border-radius:10px; background:#2c2521; color:var(--muted); }
+  .chip.on.f { background:var(--ok); color:#0d1f13; }
+  .chip.on.r { background:var(--accent); color:#1b1307; }
+  .inv.changed .nm::after { content:' •'; color:var(--accent); }
+  .invbar { position:sticky; bottom:0; background:var(--card); padding:12px 0 4px; margin-top:8px; }
+  .tot-table { width:100%; border-collapse:collapse; font-size:15px; }
+  .tot-table td { padding:9px 4px; border-bottom:1px solid #2c2521; }
+  .tot-table td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; width:100px; white-space:nowrap; }
+  .tot-table td.s { text-align:right; width:110px; font-size:13px; }
+  .tot-table tr.zero td.n { color:var(--stop); }
+  .st-f { color:var(--ok); } .st-r { color:var(--accent); } .st-n { color:var(--muted); }
+  .summary { background:#120f0d; border-radius:12px; padding:12px; font-size:14px; margin-bottom:6px; }
+  .hidden { display:none; }
+  button:disabled { opacity:.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pointage — Bar Baronne</h1>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+
+  <!-- 1. Connexion -->
+  <section class="card" id="login">
+    <label for="name">Ton prénom</label>
+    <select id="name"><option value="">Chargement…</option></select>
+    <label for="pin">Code (4 chiffres)</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <button class="primary" id="go">Continuer</button>
+  </section>
+
+  <!-- 2. Arrivée / départ -->
+  <section class="card hidden" id="action">
+    <p class="status" id="status"></p>
+    <button id="punch"></button>
+    <p class="done" id="done"></p>
+    <button class="neutral hidden" id="pendingBtn" style="margin-top:14px"></button>
+    <button class="neutral hidden" id="assignBtn" style="margin-top:10px">Répartir la fermeture de ce soir</button>
+    <button class="neutral" id="invBtn" style="margin-top:10px">Inventaire premix & produits maison</button>
+    <button class="ghost" id="back">Changer de personne</button>
+  </section>
+
+  <!-- 6. Fermetures en attente (managers) -->
+  <section class="card hidden" id="pending">
+    <h2>Fermetures en attente</h2>
+    <p class="hint">En haut, les demandes en direct (quelqu’un attend pour partir). Ensuite, les fermetures en attente. La liste se met à jour toute seule.</p>
+    <label for="pComment">Commentaire (facultatif, s’applique à ta prochaine décision)</label>
+    <textarea id="pComment"></textarea>
+    <div id="pList"></div>
+    <button class="ghost" id="pBack">Retour</button>
+  </section>
+
+  <!-- 3. Fais-tu la fermeture ? -->
+  <section class="card hidden" id="choice">
+    <h2>Avant de partir</h2>
+    <p class="hint">Est-ce que tu fais la fermeture ?</p>
+    <div class="stack" id="types"></div>
+    <div class="stack" style="margin-top:10px">
+      <button class="neutral" id="noClose">Non, je ne ferme pas</button>
+    </div>
+    <button class="ghost" id="choiceBack">Annuler</button>
+  </section>
+
+  <!-- 4. Checklist -->
+  <section class="card hidden" id="checklist">
+    <h2 id="clTitle"></h2>
+    <p class="hint">Coche chaque tâche faite. Une tâche non cochée sera signalée au manager.</p>
+    <div id="tasks"></div>
+    <p class="count" id="count"></p>
+    <label for="comment">Commentaire (problème, rupture, casse…)</label>
+    <textarea id="comment"></textarea>
+    <button class="primary" id="toManager">Faire valider par un manager</button>
+    <button class="ghost" id="clBack">Retour</button>
+  </section>
+
+  <!-- 5. Validation manager -->
+  <section class="card hidden" id="manager">
+    <h2>Validation de la fermeture</h2>
+    <div class="recap" id="recap"></div>
+    <div id="selfManager" class="hidden">
+      <p class="status">Tu es manager : ta fermeture est enregistrée à ton nom, sans validation.</p>
+      <button class="in" id="selfClose">Enregistrer ma fermeture et pointer mon départ</button>
+    </div>
+    <div id="remote" class="hidden" style="margin-bottom:18px">
+      <button class="primary" id="askRemote">Demander la validation à distance</button>
+      <p class="hint" style="margin-top:8px">Arnaud ou Maxime reçoit ta demande sur son téléphone et autorise ton départ. Tu restes pointé en attendant.</p>
+    </div>
+    <div id="noManager" class="hidden">
+      <p class="status" id="noManagerTitle"></p>
+      <p class="hint">Tu peux partir : ta fermeture sera vérifiée et validée par un manager plus tard, à ton nom.</p>
+      <button class="out" id="leavePending">Pointer mon départ, fermeture en attente</button>
+      <p class="hint" style="margin-top:14px"></p>
+    </div>
+    <div id="mForm">
+    <label for="mName">Manager</label>
+    <select id="mName"></select>
+    <label for="mPin">Code du manager</label>
+    <input id="mPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label for="mComment">Commentaire du manager (facultatif)</label>
+    <textarea id="mComment"></textarea>
+    <div class="stack">
+      <button class="in" id="approve">Valider et pointer le départ</button>
+      <button class="out" id="refuse">Refuser : à reprendre</button>
+    </div>
+    </div>
+    <button class="ghost" id="mBack">Retour à la checklist</button>
+  </section>
+
+  <!-- 8. Répartition de la fermeture (managers) -->
+  <section class="card hidden" id="assign">
+    <h2>Répartir la fermeture</h2>
+    <p class="hint" id="assignDate"></p>
+    <div id="assignList"></div>
+    <button class="primary" id="saveAssign" style="margin-top:16px">Enregistrer la répartition</button>
+    <button class="ghost" id="assignBack">Retour</button>
+  </section>
+
+  <!-- 7. Attente de la validation à distance -->
+  <section class="card hidden" id="waiting">
+    <h2>Demande envoyée</h2>
+    <p class="status" id="waitText">En attente de la validation d’un manager…</p>
+    <p class="hint">Laisse cet écran ouvert : il se met à jour tout seul. Ton départ sera pointé à l’heure de la validation.</p>
+    <button class="ghost" id="cancelWait">Annuler la demande</button>
+  </section>
+
+  <!-- 9. Inventaire premix & produits maison -->
+  <section class="card hidden" id="inventory">
+    <h2>Inventaire premix & produits maison</h2>
+    <p class="hint" id="invInfo"></p>
+    <div class="chips" style="margin:0 0 12px">
+      <button class="chip on r" id="invModeEdit">Saisie</button>
+      <button class="chip" id="invModeTot">Voir les totaux</button>
+    </div>
+    <label class="task" style="border:0;padding:4px 0 12px"><input type="checkbox" id="invOnlyTodo"><span>Voir seulement le « reste à faire »</span></label>
+    <div id="invList"></div>
+    <div class="invbar">
+      <p class="hint" id="invChanged" style="margin:0 0 8px"></p>
+      <button class="primary" id="invSave">Enregistrer l’inventaire</button>
+      <button class="ghost" id="invBack">Retour</button>
+    </div>
+  </section>
+
+  <div class="msg" id="msg"></div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const SECTIONS = ['login', 'action', 'choice', 'checklist', 'manager', 'pending', 'waiting', 'assign', 'inventory'];
+  let waitTimer = null, waitRow = null, pendTimer = null;
+  let current = null, resetTimer = null, closing = null;
+
+  function tick() {
+    const d = new Date();
+    $('clock').textContent = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/Paris' });
+    $('date').textContent = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', timeZone:'Europe/Paris' });
+  }
+  tick(); setInterval(tick, 10000);
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function show(text, ok) {
+    const m = $('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+  function clearMsg() { $('msg').className = 'msg'; }
+  function only(id) { SECTIONS.forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); }
+  function busy(b) { document.querySelectorAll('button').forEach(x => x.disabled = b); }
+  function fail(e) { busy(false); show(e.message, false); }
+
+  function render(s) {
+    current = s;
+    only('action');
+    $('status').textContent = s.open
+      ? s.name + ', tu es en service depuis ' + s.since + '.'
+      : 'Bonjour ' + s.name + ', tu n’es pas en service.';
+    const b = $('punch');
+    b.textContent = s.open ? 'Pointer mon départ' : 'Pointer mon arrivée';
+    b.className = s.open ? 'out' : 'in';
+    $('done').textContent = s.todayDone.length ? 'Aujourd’hui : ' + s.todayDone.join(' · ') : '';
+    const pb = $('pendingBtn');
+    if (s.isManager && s.pendingCount > 0) {
+      pb.textContent = 'Fermetures en attente (' + s.pendingCount + ')';
+      pb.classList.remove('hidden');
+    } else pb.classList.add('hidden');
+    $('assignBtn').classList.toggle('hidden', !s.isManager);
+  }
+
+  function backToLogin() {
+    clearTimeout(resetTimer); clearInterval(waitTimer); clearInterval(pendTimer);
+    current = null; closing = null;
+    $('pin').value = ''; $('mPin').value = ''; $('mComment').value = ''; $('comment').value = '';
+    only('login');
+  }
+
+  function finished(s) {
+    busy(false); render(s); show(s.message, true);
+    resetTimer = setTimeout(() => { backToLogin(); clearMsg(); }, 8000);
+  }
+
+  /* Chargements au démarrage */
+  google.script.run
+    .withSuccessHandler(list => {
+      const sel = $('name');
+      sel.innerHTML = '<option value="">Choisis ton prénom</option>' +
+        list.map(n => '<option>' + esc(n) + '</option>').join('');
+      try { const last = localStorage.getItem('pointage_nom'); if (last && list.includes(last)) sel.value = last; } catch (e) {}
+    })
+    .withFailureHandler(e => show(e.message, false))
+    .getEmployees();
+
+  google.script.run
+    .withSuccessHandler(types => {
+      $('types').innerHTML = types.map(t =>
+        '<button class="primary" data-type="' + esc(t) + '">Oui, fermeture ' + esc(t) + '</button>').join('');
+      $('types').querySelectorAll('button').forEach(b => b.onclick = () => openChecklist(b.dataset.type));
+    })
+    .getClosingTypes();
+
+  /* 1. Connexion */
+  $('go').onclick = () => {
+    clearMsg();
+    const name = $('name').value, pin = $('pin').value;
+    if (!name || !pin) return show('Choisis ton prénom et entre ton code.', false);
+    busy(true);
+    google.script.run
+      .withSuccessHandler(s => { busy(false); try { localStorage.setItem('pointage_nom', name); } catch (e) {} render(s); })
+      .withFailureHandler(fail)
+      .getStatus(name, pin);
+  };
+  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+
+  /* 2. Arrivée / départ */
+  $('punch').onclick = () => {
+    clearMsg();
+    if (current.open && !current.isManager) { only('choice'); return; }   // départ : question fermeture (sauf managers)
+    const managerArrival = current.isManager && !current.open;
+    busy(true);
+    google.script.run
+      .withSuccessHandler(s => {
+        if (!managerArrival) return finished(s);
+        busy(false);
+        s.isManager = true; s.pendingCount = current.pendingCount;
+        render(s);
+        show(s.message + ' Pense à répartir la fermeture de ce soir.', true);
+      })
+      .withFailureHandler(fail)
+      .punch(current.name, $('pin').value);
+  };
+  $('back').onclick = () => { clearMsg(); backToLogin(); };
+
+  /* 3. Fermeture ou pas */
+  $('noClose').onclick = () => {
+    clearMsg(); busy(true);
+    google.script.run.withSuccessHandler(finished).withFailureHandler(fail)
+      .punch(current.name, $('pin').value);
+  };
+  $('choiceBack').onclick = () => { clearMsg(); render(current); };
+
+  /* 4. Checklist */
+  function openChecklist(type) {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(d => {
+        busy(false);
+        closing = { type, data: d };
+        $('clTitle').textContent = 'Fermeture ' + type;
+        renderChecklist();
+        only('checklist');
+      })
+      .withFailureHandler(fail)
+      .getClosingChecklist(current.name, $('pin').value, type);
+  }
+  const isMine = t => !closing.data.hasAssignment || !t.assignedTo || t.assignedTo === current.name;
+  function taskHtml(t, i) {
+    const me = current.name;
+    const lockedByOther = t.doneBy && t.doneBy !== me;
+    let info = '';
+    if (t.doneBy) info = '✓ ' + (t.doneBy === me ? 'fait par toi' : 'fait par ' + esc(t.doneBy)) + (t.doneAt ? ' à ' + esc(t.doneAt) : '');
+    else if (t.assignedTo && t.assignedTo !== me) info = 'Prévu pour ' + esc(t.assignedTo);
+    return '<label class="task"><input type="checkbox" data-i="' + i + '"' + (t.doneBy ? ' checked' : '') +
+      (lockedByOther ? ' disabled' : '') + '><span>' + esc(t.tache) +
+      (info ? '<span class="ph" style="color:var(--muted)">' + info + '</span>' : '') +
+      (t.photo ? '<span class="ph">À vérifier par le manager</span>' : '') + '</span></label>';
+  }
+  function groupHtml(list) {
+    let html = '', rub = null;
+    list.forEach(({ t, i }) => {
+      if (t.rubrique !== rub) {
+        rub = t.rubrique;
+        const who = closing.data.hasAssignment ? (t.assignedTo ? ' · ' + esc(t.assignedTo) : ' · non attribué') : '';
+        html += '<h3>' + esc(rub) + who + '</h3>';
+      }
+      html += taskHtml(t, i);
+    });
+    return html;
+  }
+  function renderChecklist() {
+    const all = closing.data.tasks.map((t, i) => ({ t, i }));
+    let html;
+    if (closing.data.hasAssignment) {
+      const mine = all.filter(x => isMine(x.t)), others = all.filter(x => !isMine(x.t));
+      html = '<h2 style="margin-top:6px">Tes tâches</h2>' + (mine.length ? groupHtml(mine) : '<p class="hint">Aucun bloc pour toi ce soir.</p>') +
+        (others.length ? '<h2 style="margin-top:22px">Les autres blocs</h2><p class="hint">Tu peux cocher une tâche faite à la place de quelqu’un : c’est ton nom qui sera noté.</p>' + groupHtml(others) : '');
+    } else {
+      html = '<p class="hint">Pas de répartition ce soir : coche ce que tu fais, ton nom est noté sur chaque tâche.</p>' + groupHtml(all);
+    }
+    $('tasks').innerHTML = html;
+    $('tasks').querySelectorAll('input').forEach(c => c.onchange = () => toggleTask(Number(c.dataset.i), c.checked));
+    updateCount();
+  }
+  function toggleTask(i, checked) {
+    clearMsg();
+    const t = closing.data.tasks[i];
+    $('tasks').querySelectorAll('input').forEach(c => c.disabled = true);
+    google.script.run
+      .withSuccessHandler(d => { closing.data = d; renderChecklist(); })
+      .withFailureHandler(e => { show(e.message, false); renderChecklist(); })
+      .setTask(current.name, $('pin').value, closing.type, t.tache, checked);
+  }
+  function notDone() {
+    return closing.data.tasks.filter(t => !t.doneBy && isMine(t)).map(t => t.tache);
+  }
+  function updateCount() {
+    const mine = closing.data.tasks.filter(isMine);
+    const left = notDone().length, n = mine.length;
+    const label = closing.data.hasAssignment ? ' de tes tâches faites' : ' tâches faites';
+    $('count').textContent = (n - left) + ' / ' + n + label + (left ? ' · ' + left + ' restante(s)' : ' ✓');
+  }
+  $('clBack').onclick = () => { clearMsg(); only('choice'); };
+
+  $('toManager').onclick = () => {
+    clearMsg();
+    if (current.isManager) {          // manager : pas d'attente, pas de validation
+      $('recap').innerHTML = recapHtml();
+      ['noManager', 'mForm', 'remote'].forEach(id => $(id).classList.add('hidden'));
+      $('selfManager').classList.remove('hidden');
+      only('manager');
+      return;
+    }
+    $('selfManager').classList.add('hidden');
+    openManagerStep();
+  };
+  $('selfClose').onclick = () => {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(s => { $('comment').value = ''; finished(s); })
+      .withFailureHandler(fail)
+      .closeAsManager(current.name, $('pin').value, closing.type, notDone(), $('comment').value.trim());
+  };
+  function recapHtml() {
+    const left = notDone();
+    return '<b>' + esc(current.name) + '</b> · fermeture <b>' + esc(closing.type) + '</b><br>' +
+      (left.length
+        ? '<b>' + left.length + ' tâche(s) non faite(s) :</b><br>• ' + left.map(esc).join('<br>• ')
+        : 'Toutes les tâches sont cochées.') +
+      ($('comment').value.trim() ? '<br><br><b>Commentaire :</b> ' + esc($('comment').value.trim()) : '');
+  }
+  function openManagerStep() {
+    const left = notDone();
+    $('recap').innerHTML = '<b>' + esc(current.name) + '</b> · fermeture <b>' + esc(closing.type) + '</b><br>' +
+      (left.length
+        ? '<b>' + left.length + ' tâche(s) non faite(s) :</b><br>• ' + left.map(esc).join('<br>• ')
+        : 'Toutes les tâches sont cochées.') +
+      ($('comment').value.trim() ? '<br><br><b>Commentaire :</b> ' + esc($('comment').value.trim()) : '') +
+      '<br><br>Manager : fais le tour avant de valider.';
+    busy(true);
+    google.script.run
+      .withSuccessHandler(r => {
+        busy(false);
+        const present = r.present;
+        $('noManagerTitle').textContent = present.length
+          ? 'Fermeture ' + closing.type + ' : tu peux la faire valider maintenant ou plus tard.'
+          : 'Aucun manager n’est en service en ce moment.';
+        $('noManager').classList.toggle('hidden', !r.allowPending);
+        $('remote').classList.remove('hidden');
+        $('mForm').classList.toggle('hidden', present.length === 0);
+        $('mName').innerHTML = '<option value="">Choisis le manager</option>' +
+          present.map(n => '<option>' + esc(n) + '</option>').join('');
+        if (present.length === 1) $('mName').value = present[0];
+        only('manager');
+      })
+      .withFailureHandler(fail)
+      .getPresentManagers(current.name, $('pin').value, closing.type);
+  }
+
+  $('leavePending').onclick = () => {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(s => { $('comment').value = ''; finished(s); })
+      .withFailureHandler(e => { fail(e); openManagerStep(); })   // un manager vient de pointer : on recharge
+      .closePending(current.name, $('pin').value, closing.type, notDone(), $('comment').value.trim());
+  };
+
+  /* 5b. Demande à distance */
+  $('askRemote').onclick = () => {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(r => {
+        busy(false);
+        waitRow = r.row;
+        $('waitText').textContent = 'En attente de la validation d’un manager…';
+        only('waiting');
+        clearInterval(waitTimer);
+        waitTimer = setInterval(pollRequest, 8000);
+      })
+      .withFailureHandler(fail)
+      .requestValidation(current.name, $('pin').value, closing.type, notDone(), $('comment').value.trim());
+  };
+  function pollRequest() {
+    google.script.run
+      .withSuccessHandler(s => {
+        if (s.decision === 'Validée à distance') {
+          clearInterval(waitTimer); $('comment').value = '';
+          s.message = 'Fermeture validée par ' + s.manager + '. Départ enregistré.';
+          finished(s);
+        } else if (s.decision === 'Refusée') {
+          clearInterval(waitTimer);
+          show('Fermeture refusée par ' + s.manager + (s.managerComment ? ' : ' + s.managerComment : '') +
+            '. Reprends les points et refais une demande.', false);
+          only('checklist');
+        } else if (s.decision === 'Annulée') {
+          clearInterval(waitTimer); render(s);
+        }
+      })
+      .getRequestStatus(current.name, $('pin').value, waitRow);   // erreur réseau : on réessaie au prochain tour
+  }
+  $('cancelWait').onclick = () => {
+    clearMsg(); clearInterval(waitTimer); busy(true);
+    google.script.run
+      .withSuccessHandler(s => { busy(false); render(s); show('Demande annulée. Tu es toujours en service.', true); })
+      .withFailureHandler(fail)
+      .cancelRequest(current.name, $('pin').value, waitRow);
+  };
+
+  /* 8. Répartition (managers) */
+  let assignData = null;
+  $('assignBtn').onclick = () => {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(d => {
+        busy(false);
+        assignData = d;
+        $('assignDate').textContent = 'Service du ' + d.date + '. Choisis qui fait chaque bloc. Personne = tout le monde peut le faire.';
+        const opts = sel => '<option value="">— Personne —</option>' +
+          (d.present.length ? '<optgroup label="En service">' + d.present.map(n => '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</optgroup>' : '') +
+          '<optgroup label="Pas encore pointés">' + d.others.map(n => '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</optgroup>';
+        $('assignList').innerHTML = d.types.map((t, ti) =>
+          '<h3>' + esc(t.type) + '</h3>' + t.blocks.map((b, bi) =>
+            '<label>' + esc(b.bloc) + '</label><select data-t="' + ti + '" data-b="' + bi + '">' + opts(b.person) + '</select>'
+          ).join('')).join('');
+        only('assign');
+      })
+      .withFailureHandler(fail)
+      .getAssignmentForm(current.name, $('pin').value);
+  };
+  $('saveAssign').onclick = () => {
+    clearMsg(); busy(true);
+    const items = [...$('assignList').querySelectorAll('select')].map(s => {
+      const t = assignData.types[s.dataset.t];
+      return { type: t.type, bloc: t.blocks[s.dataset.b].bloc, person: s.value };
+    });
+    google.script.run
+      .withSuccessHandler(r => { busy(false); render(current); show(r.message, true); })
+      .withFailureHandler(fail)
+      .saveAssignment(current.name, $('pin').value, items);
+  };
+  $('assignBack').onclick = () => { clearMsg(); render(current); };
+
+  /* 6. Fermetures en attente (managers) */
+  function loadPending() {
+    busy(true);
+    google.script.run
+      .withSuccessHandler(list => {
+        busy(false);
+        $('pList').innerHTML = list.length ? list.map(p =>
+          '<div class="recap"' + (p.live ? ' style="border:2px solid var(--accent)"' : '') + '>' +
+          (p.live ? '<b style="color:var(--accent)">EN DIRECT · ' + esc(p.closer) + ' attend pour partir</b><br>' : '') +
+          '<b>' + esc(p.type) + '</b> du ' + esc(p.date) + ' · <b>' + esc(p.closer) + '</b><br>' +
+          'Envoyée le ' + esc(p.sentAt) + '<br>' +
+          (p.notDone ? '<b>Non fait :</b> ' + esc(p.notDone).replace(/ ; /g, '<br>• ').replace(/^/, '<br>• ') : 'Toutes les tâches cochées.') +
+          (p.comment ? '<br><b>Commentaire :</b> ' + esc(p.comment) : '') +
+          '<div class="stack" style="margin-top:12px"><button class="in" data-row="' + p.row + '" data-d="ok">' +
+          (p.live ? 'Autoriser son départ' : 'Valider') + '</button>' +
+          '<button class="out" data-row="' + p.row + '" data-d="ko">Refuser</button></div></div>'
+        ).join('') : '<p class="hint">Plus rien en attente.</p>';
+        $('pList').querySelectorAll('button').forEach(b => b.onclick = () => decidePending(Number(b.dataset.row), b.dataset.d));
+        only('pending');
+      })
+      .withFailureHandler(fail)
+      .getPending(current.name, $('pin').value);
+  }
+  function decidePending(row, d) {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(r => { $('pComment').value = ''; show(r.message, true); loadPending(); })
+      .withFailureHandler(fail)
+      .decidePending(current.name, $('pin').value, row, d, $('pComment').value.trim());
+  }
+  $('pendingBtn').onclick = () => {
+    clearMsg(); loadPending();
+    clearInterval(pendTimer);
+    pendTimer = setInterval(() => { if (!$('pending').classList.contains('hidden')) loadPendingQuiet(); }, 15000);
+  };
+  function loadPendingQuiet() {   // rafraîchit la liste sans bloquer l'écran
+    google.script.run.withSuccessHandler(list => { if (list.length !== $('pList').querySelectorAll('.recap').length) loadPending(); })
+      .getPending(current.name, $('pin').value);
+  }
+  $('pBack').onclick = () => {
+    clearMsg(); clearInterval(pendTimer); busy(true);
+    google.script.run.withSuccessHandler(s => { busy(false); render(s); }).withFailureHandler(fail)
+      .getStatus(current.name, $('pin').value);
+  };
+
+  /* 5. Validation manager */
+  function decide(decision) {
+    clearMsg();
+    const m = $('mName').value, mp = $('mPin').value;
+    if (!m || !mp) return show('Le manager doit choisir son nom et entrer son code.', false);
+    busy(true);
+    google.script.run
+      .withSuccessHandler(s => {
+        $('mPin').value = '';
+        if (decision === 'ok') { $('comment').value = ''; $('mComment').value = ''; finished(s); }
+        else { busy(false); show(s.message, false); only('checklist'); }
+      })
+      .withFailureHandler(fail)
+      .closeAndPunch(current.name, $('pin').value, closing.type, notDone(), $('comment').value.trim(),
+        m, mp, decision, $('mComment').value.trim());
+  }
+  $('approve').onclick = () => decide('ok');
+  $('refuse').onclick = () => decide('ko');
+  $('mBack').onclick = () => { clearMsg(); only('checklist'); };
+
+  /* ---------- Inventaire premix & produits maison ---------- */
+  let inv = null;
+  function openInventory() {
+    clearMsg(); busy(true);
+    google.script.run
+      .withSuccessHandler(d => {
+        busy(false);
+        const unitOf = x => x.unit || (/PR.{0,2}BATCH|ASSEMBLAGE|PREMIX/i.test((x.cat || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? 'bouteille' : 'poche');
+        inv = { unitMl: d.unitMl || 500, items: d.items.map(x => Object.assign({}, x, { unit: unitOf(x), orig: JSON.stringify([x.cage, x.office, x.bar, x.fait, x.reste]) })) };
+        $('invInfo').textContent = d.date ? 'Dernière mise à jour : ' + d.date + (d.by ? ' par ' + d.by : '') + '.' : 'Pas encore rempli.';
+        setInvMode(invMode);
+        only('inventory');
+      })
+      .withFailureHandler(fail)
+      .getInventory(current.name, $('pin').value);
+  }
+  const invChanged = x => JSON.stringify([x.cage, x.office, x.bar, x.fait, x.reste]) !== x.orig;
+  let invMode = 'edit';
+  const invTotal = x => [x.cage, x.office, x.bar].filter(n => n !== '' && n !== null).reduce((a, b) => a + Number(b), 0);
+  const fmtNum = n => String(Math.round(n * 100) / 100).replace('.', ',');
+  const unitWord = (u, n) => (u === 'bouteille' ? 'bouteille' : 'poche') + (Math.abs(n) > 1 ? 's' : '');
+  const unitShort = u => u === 'bouteille' ? 'btl' : 'poche';
+  const litres = (n, ml) => fmtNum(n * (ml || 500) / 1000) + ' L';
+  const totLine = x => 'Total : ' + fmtNum(invTotal(x)) + ' × 500 ml (' + litres(invTotal(x), inv.unitMl) + ')';
+  function setInvMode(m) {
+    invMode = m;
+    $('invModeEdit').className = 'chip' + (m === 'edit' ? ' on r' : '');
+    $('invModeTot').className = 'chip' + (m === 'tot' ? ' on r' : '');
+    renderInventory();
+  }
+  function renderTotals() {
+    const todo = $('invOnlyTodo').checked;
+    const list = inv.items.filter(x => !todo || x.reste);
+    const nTodo = inv.items.filter(x => x.reste).length, nDone = inv.items.filter(x => x.fait).length;
+    const nZero = inv.items.filter(x => invTotal(x) === 0).length;
+    let html = '<div class="summary"><b>' + inv.items.length + '</b> produits · <span class="st-r"><b>' + nTodo + '</b> à faire</span> · ' +
+      '<span class="st-f"><b>' + nDone + '</b> faits</span> · <span style="color:var(--stop)"><b>' + nZero + '</b> à zéro</span><br>' +
+      'Stock total : <b>' + fmtNum(inv.items.reduce((a, x) => a + invTotal(x), 0)) + '</b> × 500 ml (' +
+      litres(inv.items.reduce((a, x) => a + invTotal(x), 0), inv.unitMl) + ')</div>';
+    let cat = null;
+    list.forEach(x => {
+      if (x.cat !== cat) { if (cat !== null) html += '</table>'; cat = x.cat; html += '<h3>' + esc(cat) + '</h3><table class="tot-table">'; }
+      const t = invTotal(x);
+      const st = x.fait ? '<span class="st-f">✓ Fait</span>' : x.reste ? '<span class="st-r">À faire</span>' : '<span class="st-n">—</span>';
+      html += '<tr' + (t === 0 ? ' class="zero"' : '') + '><td>' + esc(x.name) + '</td><td class="n">' + fmtNum(t) + ' <span style="font-weight:400;font-size:12px;color:var(--muted)">× 500 ml</span></td><td class="s">' + st + '</td></tr>';
+    });
+    if (cat !== null) html += '</table>';
+    $('invList').innerHTML = list.length ? html : html + '<p class="hint">Rien dans le « reste à faire ».</p>';
+    updateInvCount();
+  }
+  function renderInventory() {
+    if (invMode === 'tot') return renderTotals();
+    const todo = $('invOnlyTodo').checked;
+    let html = '', cat = null;
+    inv.items.forEach((x, i) => {
+      if (todo && !x.reste) return;
+      if (x.cat !== cat) { cat = x.cat; html += '<h3>' + esc(cat) + '</h3>'; }
+      const v = k => x[k] === '' || x[k] === null ? '' : x[k];
+      const tot = [x.cage, x.office, x.bar].filter(n => n !== '' && n !== null).reduce((a, b) => a + Number(b), 0);
+      html += '<div class="inv' + (invChanged(x) ? ' changed' : '') + '" data-i="' + i + '"><div class="nm">' + esc(x.name) + '</div>' +
+        '<div class="row3">' +
+        ['cage', 'office', 'bar'].map(k => '<div><label>' + ({ cage: 'Cage', office: 'Office', bar: 'Bar' })[k] + ' (500 ml)</label>' +
+          '<input type="number" inputmode="decimal" step="any" min="0" data-k="' + k + '" value="' + v(k) + '"></div>').join('') +
+        '</div><div class="tot">' + totLine(x) + '</div>' +
+        '<div class="chips"><button class="chip f' + (x.fait ? ' on' : '') + '" data-t="fait">' + (x.fait ? '✓ Fait' : 'Fait') + '</button>' +
+        '<button class="chip r' + (x.reste ? ' on' : '') + '" data-t="reste">' + (x.reste ? '✓ Reste à faire' : 'Reste à faire') + '</button></div></div>';
+    });
+    $('invList').innerHTML = html || '<p class="hint">Rien dans le « reste à faire ».</p>';
+    $('invList').querySelectorAll('.inv').forEach(el => {
+      const x = inv.items[el.dataset.i];
+      el.querySelectorAll('input').forEach(inp => inp.oninput = () => {
+        x[inp.dataset.k] = inp.value === '' ? '' : Number(inp.value);
+        el.querySelector('.tot').textContent = totLine(x);
+        el.classList.toggle('changed', invChanged(x));
+        updateInvCount();
+      });
+      el.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+        x[b.dataset.t] = !x[b.dataset.t];
+        if (b.dataset.t === 'fait' && x.fait) x.reste = false;     // fait = plus à faire
+        renderInventory();
+      });
+    });
+    updateInvCount();
+  }
+  function updateInvCount() {
+    const n = inv.items.filter(invChanged).length;
+    $('invChanged').textContent = n ? n + ' produit(s) modifié(s), pas encore enregistré(s).' : '';
+  }
+  $('invOnlyTodo').onchange = renderInventory;
+  $('invModeEdit').onclick = () => setInvMode('edit');
+  $('invModeTot').onclick = () => setInvMode('tot');
+  $('invSave').onclick = () => {
+    clearMsg();
+    const changes = inv.items.filter(invChanged).map(x => ({ row: x.row, name: x.name, cage: x.cage, office: x.office, bar: x.bar, fait: x.fait, reste: x.reste }));
+    if (!changes.length) return show('Aucune modification à enregistrer.', true);
+    busy(true);
+    google.script.run
+      .withSuccessHandler(r => { busy(false); show(r.message, true); openInventory(); })
+      .withFailureHandler(fail)
+      .saveInventory(current.name, $('pin').value, changes);
+  };
+  $('invBack').onclick = () => {
+    if (inv && inv.items.some(invChanged) && !confirm('Des modifications ne sont pas enregistrées. Quitter quand même ?')) return;
+    clearMsg(); render(current);
+  };
+  $('invBtn').onclick = openInventory;
+</script>
+</body>
+</html>
