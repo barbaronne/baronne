@@ -63,7 +63,7 @@
   .invbar { position:sticky; bottom:0; background:var(--card); padding:12px 0 4px; margin-top:8px; }
   .tot-table { width:100%; border-collapse:collapse; font-size:15px; }
   .tot-table td { padding:9px 4px; border-bottom:1px solid #2c2521; }
-  .tot-table td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; width:90px; white-space:nowrap; }
+  .tot-table td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; width:100px; white-space:nowrap; }
   .tot-table td.s { text-align:right; width:110px; font-size:13px; }
   .tot-table tr.zero td.n { color:var(--stop); }
   .st-f { color:var(--ok); } .st-r { color:var(--accent); } .st-n { color:var(--muted); }
@@ -703,7 +703,8 @@
     google.script.run
       .withSuccessHandler(d => {
         busy(false);
-        inv = { unitMl: d.unitMl || 500, items: d.items.map(x => Object.assign({}, x, { orig: JSON.stringify([x.cage, x.office, x.bar, x.fait, x.reste]) })) };
+        const unitOf = x => x.unit || (/PR.{0,2}BATCH|ASSEMBLAGE|PREMIX/i.test((x.cat || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? 'bouteille' : 'poche');
+        inv = { unitMl: d.unitMl || 500, items: d.items.map(x => Object.assign({}, x, { unit: unitOf(x), orig: JSON.stringify([x.cage, x.office, x.bar, x.fait, x.reste]) })) };
         $('invInfo').textContent = d.date ? 'Dernière mise à jour : ' + d.date + (d.by ? ' par ' + d.by : '') + '.' : 'Pas encore rempli.';
         setInvMode(invMode);
         only('inventory');
@@ -718,7 +719,7 @@
   const unitWord = (u, n) => (u === 'bouteille' ? 'bouteille' : 'poche') + (Math.abs(n) > 1 ? 's' : '');
   const unitShort = u => u === 'bouteille' ? 'btl' : 'poche';
   const litres = (n, ml) => fmtNum(n * (ml || 500) / 1000) + ' L';
-  const totLine = x => 'Total : ' + fmtNum(invTotal(x)) + ' ' + unitWord(x.unit, invTotal(x)) + ' de 50 cl (' + litres(invTotal(x), inv.unitMl) + ')';
+  const totLine = x => 'Total : ' + fmtNum(invTotal(x)) + ' × 500 ml (' + litres(invTotal(x), inv.unitMl) + ')';
   function setInvMode(m) {
     invMode = m;
     $('invModeEdit').className = 'chip' + (m === 'edit' ? ' on r' : '');
@@ -732,14 +733,14 @@
     const nZero = inv.items.filter(x => invTotal(x) === 0).length;
     let html = '<div class="summary"><b>' + inv.items.length + '</b> produits · <span class="st-r"><b>' + nTodo + '</b> à faire</span> · ' +
       '<span class="st-f"><b>' + nDone + '</b> faits</span> · <span style="color:var(--stop)"><b>' + nZero + '</b> à zéro</span><br>' +
-      'Stock : <b>' + fmtNum(inv.items.filter(x => x.unit === 'bouteille').reduce((a, x) => a + invTotal(x), 0)) + '</b> bouteilles · <b>' +
-      fmtNum(inv.items.filter(x => x.unit !== 'bouteille').reduce((a, x) => a + invTotal(x), 0)) + '</b> poches (50 cl)</div>';
+      'Stock total : <b>' + fmtNum(inv.items.reduce((a, x) => a + invTotal(x), 0)) + '</b> × 500 ml (' +
+      litres(inv.items.reduce((a, x) => a + invTotal(x), 0), inv.unitMl) + ')</div>';
     let cat = null;
     list.forEach(x => {
-      if (x.cat !== cat) { if (cat !== null) html += '</table>'; cat = x.cat; html += '<h3>' + esc(cat) + ' · ' + (x.unit === 'bouteille' ? 'bouteilles' : 'poches') + ' 50 cl</h3><table class="tot-table">'; }
+      if (x.cat !== cat) { if (cat !== null) html += '</table>'; cat = x.cat; html += '<h3>' + esc(cat) + '</h3><table class="tot-table">'; }
       const t = invTotal(x);
       const st = x.fait ? '<span class="st-f">✓ Fait</span>' : x.reste ? '<span class="st-r">À faire</span>' : '<span class="st-n">—</span>';
-      html += '<tr' + (t === 0 ? ' class="zero"' : '') + '><td>' + esc(x.name) + '</td><td class="n">' + fmtNum(t) + ' <span style="font-weight:400;font-size:12px;color:var(--muted)">' + unitShort(x.unit) + '</span></td><td class="s">' + st + '</td></tr>';
+      html += '<tr' + (t === 0 ? ' class="zero"' : '') + '><td>' + esc(x.name) + '</td><td class="n">' + fmtNum(t) + ' <span style="font-weight:400;font-size:12px;color:var(--muted)">× 500 ml</span></td><td class="s">' + st + '</td></tr>';
     });
     if (cat !== null) html += '</table>';
     $('invList').innerHTML = list.length ? html : html + '<p class="hint">Rien dans le « reste à faire ».</p>';
@@ -751,12 +752,12 @@
     let html = '', cat = null;
     inv.items.forEach((x, i) => {
       if (todo && !x.reste) return;
-      if (x.cat !== cat) { cat = x.cat; html += '<h3>' + esc(cat) + ' · en ' + (x.unit === 'bouteille' ? 'bouteilles' : 'poches') + ' de 50 cl</h3>'; }
+      if (x.cat !== cat) { cat = x.cat; html += '<h3>' + esc(cat) + '</h3>'; }
       const v = k => x[k] === '' || x[k] === null ? '' : x[k];
       const tot = [x.cage, x.office, x.bar].filter(n => n !== '' && n !== null).reduce((a, b) => a + Number(b), 0);
       html += '<div class="inv' + (invChanged(x) ? ' changed' : '') + '" data-i="' + i + '"><div class="nm">' + esc(x.name) + '</div>' +
         '<div class="row3">' +
-        ['cage', 'office', 'bar'].map(k => '<div><label>' + ({ cage: 'Cage', office: 'Office', bar: 'Bar' })[k] + ' (' + unitShort(x.unit) + ')</label>' +
+        ['cage', 'office', 'bar'].map(k => '<div><label>' + ({ cage: 'Cage', office: 'Office', bar: 'Bar' })[k] + ' (500 ml)</label>' +
           '<input type="number" inputmode="decimal" step="any" min="0" data-k="' + k + '" value="' + v(k) + '"></div>').join('') +
         '</div><div class="tot">' + totLine(x) + '</div>' +
         '<div class="chips"><button class="chip f' + (x.fait ? ' on' : '') + '" data-t="fait">' + (x.fait ? '✓ Fait' : 'Fait') + '</button>' +
