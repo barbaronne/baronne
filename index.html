@@ -233,8 +233,10 @@
     <h2>Suivi DLC</h2>
     <div class="seg" id="dlcTabs">
       <button data-tab="alert">À vérifier</button>
-      <button data-tab="stock">En stock</button>
-      <button data-tab="add">+ Ajouter</button>
+      <button data-tab="Cage">Cage</button>
+      <button data-tab="Office">Office</button>
+      <button data-tab="Bar">Bar</button>
+      <button data-tab="add">Ajouter</button>
     </div>
     <div id="dlcView"></div>
     <button class="ghost" id="dlcBack">Retour</button>
@@ -991,7 +993,8 @@
   $('invBtn').onclick = openInventory;
 
   /* ---------- Suivi DLC ---------- */
-  let dlc = null, dlcTab = 'alert', dlcZone = '', dlcPick = null, dlcAgo = 0, dlcAddZone = '', dlcQuery = '';
+  let dlc = null, dlcTab = 'alert', dlcPick = null, dlcAgo = 0, dlcAddZone = '', dlcQuery = '', dlcNew = null;
+  try { dlcAddZone = localStorage.getItem('dlc_zone') || ''; } catch (e) {}
   function updateDlcTile(n) {
     n = n || 0;
     $('dlcBadge').textContent = n;
@@ -1047,7 +1050,6 @@
     $('dlcTabs').querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b.dataset.tab === dlcTab);
       if (b.dataset.tab === 'alert') b.innerHTML = 'À vérifier' + (nA ? '<span class="n">' + nA + '</span>' : '');
-      if (b.dataset.tab === 'stock') b.textContent = 'En stock (' + dlc.items.length + ')';
     });
     const v = $('dlcView');
     if (dlcTab === 'alert') {
@@ -1058,14 +1060,13 @@
           '<button class="primary" id="dlcGoAdd">Déclarer une production</button>';
       if ($('dlcGoAdd')) $('dlcGoAdd').onclick = () => { dlcTab = 'add'; renderDlc(); };
       bindDlcActions(v);
-    } else if (dlcTab === 'stock') {
-      const zones = [''].concat(dlc.zones);
-      v.innerHTML = '<div class="filters">' + zones.map(z => '<button data-z="' + esc(z) + '"' + (z === dlcZone ? ' class="on"' : '') + '>' + (z || 'Toutes') + '</button>').join('') + '</div>' +
-        '<div id="dlcStock"></div>';
-      v.querySelectorAll('.filters button').forEach(b => b.onclick = () => { dlcZone = b.dataset.z; renderDlc(); });
-      const list = dlc.items.filter(x => !dlcZone || x.zone === dlcZone);
-      $('dlcStock').innerHTML = list.length ? list.map(dlcItemHtml).join('') : '<p class="hint">Aucun produit suivi' + (dlcZone ? ' en ' + esc(dlcZone) : '') + '.</p>';
-      bindDlcActions($('dlcStock'));
+    } else if (dlc.zones.indexOf(dlcTab) >= 0) {
+      const list = dlc.items.filter(x => x.zone === dlcTab);
+      const noZone = dlcTab === 'Office' ? dlc.items.filter(x => dlc.zones.indexOf(x.zone) < 0) : [];
+      v.innerHTML = (list.length ? list.map(dlcItemHtml).join('')
+          : '<p class="hint">Aucun produit suivi en ' + esc(dlcTab) + '.</p>') +
+        (noZone.length ? '<h3>Zone non précisée</h3>' + noZone.map(dlcItemHtml).join('') : '');
+      bindDlcActions(v);
     } else renderDlcAdd();
   }
   function shiftDate(text, days) {        // "jj/mm/aaaa" + n jours → libellé « mar. 15/12 »
@@ -1075,51 +1076,109 @@
   }
   function renderDlcAdd() {
     const v = $('dlcView');
+    if (dlcNew) return renderDlcNew();
     if (!dlcPick) {
       v.innerHTML = '<p class="hint">Choisis le produit que tu viens de faire ou d’ouvrir. La DLC est calculée toute seule.</p>' +
         '<input id="dlcSearch" type="search" placeholder="Rechercher un produit…" autocomplete="off" value="' + esc(dlcQuery) + '"><div id="dlcProds"></div>';
+      const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
       const fill = () => {
-        const q = dlcQuery.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-        const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const q = norm(dlcQuery);
         let html = '', cat = null;
         dlc.products.forEach((p, i) => {
           if (q && norm(p.name).indexOf(q) < 0) return;
           if (p.cat !== cat) { cat = p.cat; html += '<h3>' + esc(cat) + '</h3>'; }
           html += '<button class="prod" data-i="' + i + '">' + esc(p.name) + '<span>' + (p.days === null ? 'durée ?' : p.days + ' j') + '</span></button>';
         });
-        $('dlcProds').innerHTML = html || '<p class="hint">Aucun produit trouvé. Ajoute-le dans l’onglet « DLC produits » du fichier.</p>';
+        const exact = dlc.products.some(p => norm(p.name) === q);
+        if (dlc.isManager) {
+          html += '<button class="neutral" id="dlcNewBtn" style="margin-top:16px">+ ' +
+            (q && !exact ? 'Ajouter « ' + esc(dlcQuery.trim()) + ' » à la liste' : 'Nouveau produit dans la liste') + '</button>';
+        } else if (!html) {
+          html = '<p class="hint">Produit absent de la liste : demande à Arnaud ou Maxime de l’ajouter.</p>';
+        }
+        $('dlcProds').innerHTML = html;
         $('dlcProds').querySelectorAll('.prod').forEach(b => b.onclick = () => { dlcPick = dlc.products[b.dataset.i]; dlcAgo = 0; renderDlcAdd(); window.scrollTo(0, 0); });
+        if ($('dlcNewBtn')) $('dlcNewBtn').onclick = () => { dlcNew = { name: exact ? '' : dlcQuery.trim() }; renderDlcAdd(); window.scrollTo(0, 0); };
       };
       $('dlcSearch').oninput = e => { dlcQuery = e.target.value; fill(); };
       fill();
       return;
     }
     const p = dlcPick;
+    const pz = p.zones || dlc.zones;
+    if (pz.indexOf(dlcAddZone) < 0) dlcAddZone = pz.length === 1 ? pz[0] : '';
     const agoLbl = ['Aujourd’hui', 'Hier', 'Avant-hier', 'Il y a 3 j'].slice(0, (dlc.maxBackdate || 3) + 1);
     v.innerHTML = '<div class="picked"><div><b>' + esc(p.name) + '</b><span class="cat">' + esc(p.cat) + '</span></div><button id="dlcChange">Changer</button></div>' +
+      '<label>Où est-il rangé ?</label><div class="seg" id="dlcZoneSel">' + pz.map(z => '<button data-z="' + esc(z) + '"' + (z === dlcAddZone ? ' class="on"' : '') + '>' + esc(z) + '</button>').join('') + '</div>' +
       '<label>Fait / ouvert</label><div class="seg" id="dlcAgo">' + agoLbl.map((t, i) => '<button data-a="' + i + '"' + (i === dlcAgo ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
-      '<label>Où est-il rangé ?</label><div class="seg" id="dlcZoneSel">' + dlc.zones.map(z => '<button data-z="' + esc(z) + '"' + (z === dlcAddZone ? ' class="on"' : '') + '>' + esc(z) + '</button>').join('') + '</div>' +
       '<label for="dlcQty">Quantité (facultatif)</label><input id="dlcQty" placeholder="ex. 2 × 500 ml" maxlength="40">' +
       '<div class="preview">' + (p.days === null ? 'Durée de conservation à renseigner<br><span class="hint">dans l’onglet « DLC produits »</span>'
-        : 'À utiliser avant le<b>' + shiftDate(dlc.today, p.days - dlcAgo) + '</b><span class="hint">' + p.days + ' jours de conservation</span>') + '</div>' +
+        : 'À utiliser avant le<b>' + shiftDate(dlc.today, p.days - dlcAgo) + '</b><span class="hint">' + p.days + ' jour' + (p.days > 1 ? 's' : '') + ' de conservation</span>') + '</div>' +
       '<button class="primary big" id="dlcSave">Ajouter au suivi</button>';
     $('dlcChange').onclick = () => { dlcPick = null; renderDlcAdd(); };
     $('dlcAgo').querySelectorAll('button').forEach(b => b.onclick = () => { const q = $('dlcQty').value; dlcAgo = Number(b.dataset.a); renderDlcAdd(); $('dlcQty').value = q; });
     $('dlcZoneSel').querySelectorAll('button').forEach(b => b.onclick = () => {
-      dlcAddZone = dlcAddZone === b.dataset.z ? '' : b.dataset.z;
+      dlcAddZone = b.dataset.z; try { localStorage.setItem('dlc_zone', dlcAddZone); } catch (e) {}
       $('dlcZoneSel').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.z === dlcAddZone));
     });
     $('dlcSave').onclick = () => {
-      clearMsg(); busy(true);
+      clearMsg();
+      if (pz.indexOf(dlcAddZone) < 0) return show('Choisis où le produit est rangé : ' + pz.join(', ') + '.', false);
+      busy(true);
       google.script.run
         .withSuccessHandler(r => { show(r.message, true); dlcPick = null; dlcQuery = ''; reloadDlc(); })
         .withFailureHandler(fail)
         .addDlc(current.name, $('pin').value, { product: p.name, zone: dlcAddZone, qty: $('dlcQty').value.trim(), daysAgo: dlcAgo });
     };
   }
-  $('dlcTabs').querySelectorAll('button').forEach(b => b.onclick = () => { clearMsg(); dlcTab = b.dataset.tab; renderDlc(); });
+  function renderDlcNew() {
+    const cats = dlc.products.map(p => p.cat).filter((c, i, a) => a.indexOf(c) === i);
+    $('dlcView').innerHTML = '<h3 style="margin-top:0">Nouveau produit</h3>' +
+      '<label for="npName">Nom</label><input id="npName" maxlength="80" placeholder="ex. Purée de mangue" value="' + esc(dlcNew.name || '') + '">' +
+      '<label for="npCat">Catégorie</label><select id="npCat">' + cats.map(c => '<option>' + esc(c) + '</option>').join('') +
+      '<option value="__new">Nouvelle catégorie…</option></select>' +
+      '<input id="npCatNew" class="hidden" maxlength="60" placeholder="Nom de la catégorie">' +
+      '<label>Où peut-il être rangé ?</label><div class="filters" id="npZones">' + dlc.zones.map(z => '<button data-z="' + z + '">' + z + '</button>').join('') + '</div>' +
+      '<label for="npDays">Durée de conservation (jours)</label><input id="npDays" type="number" inputmode="numeric" min="0" max="365" placeholder="ex. 3">' +
+      '<p class="hint">Mets la durée de ton pack hygiène. Elle sert à calculer la DLC de chaque production.</p>' +
+      '<button class="primary big" id="npSave">Ajouter à la liste</button><button class="ghost" id="npCancel">Annuler</button>';
+    const guess = /pur[ée]e/i.test(dlcNew.name) ? 'Purées de fruits' : /^jus/i.test(dlcNew.name) ? 'Jus de fruits' : null;
+    if (guess && cats.indexOf(guess) >= 0) $('npCat').value = guess;
+    let npZones = [];
+    const setZonesFromCat = () => {
+      const ref = dlc.products.find(x => x.cat === $('npCat').value);
+      npZones = ref ? ref.zones.slice() : dlc.zones.slice();
+      $('npZones').querySelectorAll('button').forEach(b => b.classList.toggle('on', npZones.indexOf(b.dataset.z) >= 0));
+    };
+    $('npZones').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const z = b.dataset.z, i = npZones.indexOf(z);
+      if (i >= 0) npZones.splice(i, 1); else npZones.push(z);
+      b.classList.toggle('on', i < 0);
+    });
+    setZonesFromCat();
+    $('npCat').onchange = () => { $('npCatNew').classList.toggle('hidden', $('npCat').value !== '__new'); setZonesFromCat(); };
+    $('npCancel').onclick = () => { dlcNew = null; renderDlcAdd(); };
+    $('npSave').onclick = () => {
+      clearMsg();
+      const cat = $('npCat').value === '__new' ? $('npCatNew').value.trim() : $('npCat').value;
+      const d = { name: $('npName').value.trim(), cat, days: $('npDays').value, zones: npZones };
+      if (!d.name || !d.cat || d.days === '') return show('Remplis le nom, la catégorie et la durée.', false);
+      if (!npZones.length) return show('Choisis au moins une zone.', false);
+      busy(true);
+      google.script.run
+        .withSuccessHandler(r => {
+          show(r.message, true); dlcNew = null; dlcQuery = '';
+          google.script.run.withSuccessHandler(dd => {
+            busy(false); dlc = dd; dlcPick = dd.products.find(x => x.name === r.name) || null; dlcAgo = 0; renderDlc();
+          }).withFailureHandler(fail).getDlc(current.name, $('pin').value);
+        })
+        .withFailureHandler(fail)
+        .addDlcProduct(current.name, $('pin').value, d);
+    };
+  }
+  $('dlcTabs').querySelectorAll('button').forEach(b => b.onclick = () => { clearMsg(); dlcTab = b.dataset.tab; dlcNew = null; renderDlc(); window.scrollTo(0, 0); });
   $('dlcBtn').onclick = () => openDlc(current && current.dlcAlerts ? 'alert' : null);
-  $('dlcBack').onclick = () => { clearMsg(); dlcPick = null; render(current); };
+  $('dlcBack').onclick = () => { clearMsg(); dlcPick = null; dlcNew = null; render(current); };
 </script>
 </body>
 </html>
