@@ -307,6 +307,13 @@
   .checks { display:flex; gap:6px; flex-wrap:wrap; } .checks .zc { padding:8px 12px 7px; }
   .eqn { width:100%; font-family:var(--serif); font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
   #hMoment { margin-bottom:10px; }
+  /* Tableau de bord */
+  .w.wide { grid-column:1 / -1; min-height:92px; }
+  .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:6px 0 4px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+  .kpi b { font-family:var(--serif); font-size:26px; font-weight:400; color:var(--ink); } .kpi span { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  #sDash .row .nm small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  #sDash .t.warn { color:var(--stop); } #sDash .t.ok { color:var(--ok); }
 </style>
 </head>
 <body>
@@ -379,6 +386,7 @@
     <div id="mgrTools" hidden>
       <h3>Manager</h3>
       <div class="widgets">
+        <button class="w wide" id="dashBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg></span><span class="wl">Tableau de bord</span><span class="wv" id="wDashV"></span><span class="ws" id="wDashS"></span></button>
         <button class="w" id="postesBtn"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.8"/><circle cx="16" cy="9" r="2.8"/><path d="M3 19c.8-2.8 2.8-4.3 5-4.3s4.2 1.5 5 4.3M11 19c.8-2.8 2.8-4.3 5-4.3s4.2 1.5 5 4.3"/></svg></span><span class="wl">Postes du jour</span><span class="wv" id="wPostesV"></span><span class="ws" id="wPostesS"></span></button>
         <button class="w" id="assignBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/><circle cx="18.5" cy="18" r="1.6"/></svg></span><span class="wl">Répartition</span><span class="wv" id="wRepV"></span><span class="ws" id="wRepS"></span></button>
         <button class="w" id="valListBtn"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 4.9-5"/></svg></span><span class="wl">Fermetures à valider</span><span class="wv" id="wValV"></span><span class="ws" id="wValS"></span></button>
@@ -518,6 +526,26 @@
       <div class="two"><button class="ghost" id="trCancel">Annuler</button><button class="punch in slim" id="trOk"><b>Transférer</b></button></div>
     </div>
     <button class="link" id="trClose">Fermer</button></div></div>
+
+  <!-- 23. Tableau de bord manager -->
+  <section id="sDash" hidden>
+    <h2 class="title">Tableau de bord</h2>
+    <p class="sub" id="dSub"></p>
+    <div class="kpis" id="dKpis"></div>
+    <h3>En ce moment</h3>
+    <div class="rows" id="dNow"></div>
+    <h3>Heures de la semaine</h3>
+    <div class="seg s2" id="dWeekSeg"><button data-w="0">Cette semaine</button><button data-w="-1">Semaine dernière</button></div>
+    <div class="rows" id="dHours"></div>
+    <p class="sub" id="dHoursNote"></p>
+    <h3>Fermetures · 7 derniers jours</h3>
+    <div class="rows" id="dClose"></div>
+    <h3>Tâches de la semaine</h3>
+    <div class="rows" id="dTac"></div>
+    <h3>À traiter</h3>
+    <div class="rows" id="dTodo"></div>
+    <button class="link" id="dashBack">Retour</button>
+  </section>
 
   <!-- 22. Hygiène (HACCP) -->
   <section id="sHaccp" hidden>
@@ -699,7 +727,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 25;
+const APP_VERSION = 26;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -741,7 +769,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd', 'sVerre', 'sCmd', 'sCmdEdit', 'sHaccp'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd', 'sVerre', 'sCmd', 'sCmdEdit', 'sHaccp', 'sDash'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); $('topBack').hidden = ['loading', 'sNames', 'sHome'].includes(id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1023,6 +1051,11 @@ function renderHome() {
     setW('wHaccp', bad ? bad + ' hors plage' : n + ' / ' + hEqs.length, bad ? 'températures à surveiller' : 'températures · ' + m, bad > 0 || (n < hEqs.length && !!s.open));
   }
   $('haccpBtn').hidden = !modOn('haccp');
+  if (isManager()) {
+    const enS = [...new Set(docs.map(d => d.uid))].filter(uid => stateOf(uid, now).open).length;
+    const nTodo = aValider.length + fermetures.filter(f => f.statut === 'demande' || f.statut === 'attente').length + lowList().length;
+    setW('wDash', enS + ' en service', nTodo ? nTodo + ' point' + (nTodo > 1 ? 's' : '') + ' à traiter' : 'Heures, fermetures, tâches', nTodo > 0);
+  }
   setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
@@ -2053,6 +2086,96 @@ function renderModules() {
     b.onclick = () => updateDoc(doc(db, base), { ['modules.' + k]: !modOn(k) }).catch(e => toast('Refusé', errText(e), true));
     box.append(r);
   });
+}
+
+/* ---------- 23. Tableau de bord manager ---------- */
+let dWeek = 0, dPoint = [], dFerm = [], dUnsubs = [], dWeekKey = '', dPlan = null;
+// minutes prévues d'un code : somme des plages « 17:00–02:00 + 20:00–01:00 »
+const planMin = (c, grp) => { let t = 0; String(hoursOf(c, grp) || '').replace(/(\d{1,2})[:h](\d{2})\s*[–-]\s*(\d{1,2})[:h](\d{2})/g, (m, a, b, c2, d) => { let x = (+c2 * 60 + +d) - (+a * 60 + +b); if (x <= 0) x += 1440; t += x; }); return t; };
+const fmtH = m => { const neg = m < 0; m = Math.round(Math.abs(m)); return (neg ? '−' : '') + Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
+// minutes pointées dans un doc de pointage (un service en cours compte jusqu'à maintenant)
+const workedMin = (d, now) => { let t = 0; [['a1', 'd1'], ['a2', 'd2']].forEach(([a, b]) => { const A = ts(d[a]); if (!A) return; const B = ts(d[b]) || (now - A < MAX_SERVICE_HOURS * 3600000 ? now : null); if (B && B > A) t += (B - A) / 60000; }); return t; };
+const oubli = (d, today) => d.date < today && ((d.a1 && !d.d1) || (d.a2 && !d.d2));
+const nomDe = uid => ((membres.find(m => m.uid === uid) || {}).prenom) || '?';
+function dashListen() {
+  const wk = addDays(mondayOf(new Date()), 7 * dWeek);
+  if (wk === dWeekKey && dUnsubs.length) return;
+  dUnsubs.forEach(u => u()); dUnsubs = []; dWeekKey = wk; dPoint = []; dPlan = null;
+  dUnsubs.push(onSnapshot(query(col('pointages'), where('date', '>=', wk), where('date', '<=', addDays(wk, 6))), s => { dPoint = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (screen === 'sDash') renderDash(); }, e => toast('Heures illisibles', errText(e), true)));
+  dUnsubs.push(onSnapshot(ref('plannings', wk), s => { dPlan = s.exists() ? s.data() : null; if (screen === 'sDash') renderDash(); }));
+  dUnsubs.push(onSnapshot(query(col('fermetures'), where('date', '>=', addDays(dayKey(new Date()), -7))), s => { dFerm = s.docs.map(d => ({ id: d.id, ...d.data() })); if (screen === 'sDash') renderDash(); }));
+}
+$('dashBtn').onclick = async () => {
+  if (!membres.length) membres = (await getDocs(query(col('membres'), where('actif', '==', true)))).docs.map(d => ({ uid: d.id, ...d.data() }));
+  dWeek = 0; dashListen(); show('sDash'); renderDash();
+};
+$('dashBack').onclick = () => { show('sHome'); renderHome(); };
+$('dWeekSeg').querySelectorAll('button').forEach(b => b.onclick = () => { dWeek = Number(b.dataset.w); dashListen(); renderDash(); });
+const dRow = (box, nm, t, cls, sub) => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span class="nm"></span><span class="t"></span>'; r.querySelector('.nm').textContent = nm; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; r.querySelector('.nm').append(sm); } r.querySelector('.t').textContent = t; if (cls) r.querySelector('.t').classList.add(cls); box.append(r); return r; };
+const dEmpty = (box, txt) => { if (!box.children.length) box.innerHTML = '<div class="row empty">' + esc(txt) + '</div>'; };
+function renderDash() {
+  const now = new Date(), today = dayKey(now), sday = serviceDay(now);
+  $('dSub').textContent = 'Mis à jour à ' + hhmm(now);
+  $('dWeekSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.w) === dWeek));
+  // --- En ce moment (pointages du jour, toujours chargés)
+  const box = $('dNow'); box.innerHTML = '';
+  const enService = [];
+  [...new Set(docs.map(d => d.uid))].forEach(uid => { const st = stateOf(uid, now); if (st.open) enService.push({ uid, since: st.open.since }); });
+  enService.sort((a, b) => a.since - b.since).forEach(x => dRow(box, ((docs.find(d => d.uid === x.uid) || {}).prenom) || nomDe(x.uid), 'depuis ' + hhmm(x.since) + ' · ' + fmtH((now - x.since) / 60000), '', (postes[nomDe(x.uid)] ? 'Poste : ' + postes[nomDe(x.uid)] : '')));
+  // prévus aujourd'hui pas encore arrivés
+  const idx = (new Date(sday + 'T12:00:00Z').getUTCDay() + 6) % 7, lignes = (weekPlan || {}).lignes || {}, grps = (weekPlan || {}).groupes || {};
+  const absents = Object.keys(lignes).filter(n => planMin(lignes[n][idx], grps[n] || 'Bar') > 0).filter(n => { const m = membres.find(x => x.prenom.toLowerCase() === n.toLowerCase()); return !m || !docs.some(d => d.uid === m.uid && d.date === sday && d.a1); });
+  absents.forEach(n => { const h = hoursOf(lignes[n][idx], grps[n] || 'Bar'), deb = (String(h).match(/(\d{1,2})[:h](\d{2})/) || []); const late = deb.length && (hourParis(now) * 60 + now.getMinutes()) > (+deb[1] * 60 + +deb[2]) + 10 && hourParis(now) >= 8; dRow(box, n, late ? 'pas pointé · prévu ' + deb[1] + 'h' + deb[2] : 'prévu ' + h, late ? 'warn' : ''); });
+  dEmpty(box, 'Personne en service');
+  // --- Heures de la semaine
+  const hb = $('dHours'); hb.innerHTML = '';
+  const wk = dWeekKey, dl = (dPlan || {}).lignes || {}, dg = (dPlan || {}).groupes || {};
+  const people = {};
+  dPoint.forEach(d => { const n = d.prenom || nomDe(d.uid); people[n] = people[n] || { w: 0, p: 0, oublis: 0 }; people[n].w += workedMin(d, now); if (oubli(d, today)) people[n].oublis++; });
+  Object.keys(dl).forEach(n => { people[n] = people[n] || { w: 0, p: 0, oublis: 0 }; people[n].p = (dl[n] || []).reduce((t, c) => t + planMin(c, dg[n] || 'Bar'), 0); });
+  let tw = 0, tp = 0, nOubli = 0;
+  Object.keys(people).filter(n => n !== '?').sort((a, b) => people[b].w - people[a].w).forEach(n => {
+    const x = people[n]; tw += x.w; tp += x.p; nOubli += x.oublis;
+    const over = x.w > 39 * 60;
+    dRow(hb, n, fmtH(x.w) + (x.p ? ' / ' + fmtH(x.p) : ''), over || x.oublis ? 'warn' : '', (over ? 'au-delà de 39h · ' : '') + (x.oublis ? x.oublis + ' oubli' + (x.oublis > 1 ? 's' : '') + ' de dépointage' : (x.p ? (x.w - x.p >= 0 ? '+' : '') + fmtH(x.w - x.p) + ' vs planning' : 'pas au planning')));
+  });
+  dEmpty(hb, 'Aucun pointage cette semaine');
+  $('dHoursNote').textContent = 'Total équipe : ' + fmtH(tw) + ' pointées' + (tp ? ' sur ' + fmtH(tp) + ' prévues' : '') + ' · semaine du ' + frDate(wk) + '. Pauses non déduites.';
+  // --- Fermetures
+  const fb = $('dClose'); fb.innerHTML = '';
+  const fs = dFerm.filter(f => f.statut !== 'annulee');
+  const ok = fs.filter(f => /^validee/.test(f.statut)).length, ko = fs.filter(f => /^refusee/.test(f.statut)).length, att = fs.filter(f => f.statut === 'demande' || f.statut === 'attente').length;
+  const oublis = {}; fs.forEach(f => (f.nonFaites || []).forEach(t => oublis[t] = (oublis[t] || 0) + 1));
+  if (fs.length) {
+    dRow(fb, 'Fermetures envoyées', fs.length + '', '', ok + ' validée' + (ok > 1 ? 's' : '') + (ko ? ' · ' + ko + ' refusée' + (ko > 1 ? 's' : '') : '') + (att ? ' · ' + att + ' en attente' : ''));
+    const nf = fs.filter(f => (f.nonFaites || []).length).length;
+    dRow(fb, 'Fermetures incomplètes', nf + ' / ' + fs.length, nf ? 'warn' : '', nf ? 'au moins une tâche non faite' : 'toutes les tâches faites');
+    Object.entries(oublis).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([t, n]) => dRow(fb, t, n + ' fois', 'warn', 'tâche souvent oubliée'));
+  }
+  dEmpty(fb, 'Aucune fermeture sur 7 jours');
+  // --- Tâches de la semaine (semaine en cours)
+  const tb = $('dTac'); tb.innerHTML = '';
+  if (weekTac && weekTac.publie) {
+    const cases = weekTac.cases || {}, faites = weekTac.faites || {}, todayIdx = (new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7, per = {};
+    Object.keys(cases).forEach(k => { const [n, i] = k.split('|'); if (Number(i) > todayIdx) return; (cases[k] || []).forEach(num => { per[n] = per[n] || { d: 0, t: 0, late: [] }; per[n].t++; if (faites[n + '|' + i + '|' + num]) per[n].d++; else if (Number(i) < todayIdx) per[n].late.push(num); }); });
+    let D = 0, T = 0;
+    Object.keys(per).sort().forEach(n => { const x = per[n]; D += x.d; T += x.t; dRow(tb, n, x.d + ' / ' + x.t, x.late.length ? 'warn' : '', x.late.length ? 'en retard : ' + x.late.map(num => (tacOf(num) || {}).t || num).slice(0, 3).join(', ') : 'à jour'); });
+    if (T) tb.prepend(dRow(document.createElement('div'), 'Équipe', Math.round(D * 100 / T) + ' %', D < T ? '' : 'ok', D + ' tâches faites sur ' + T + ' prévues jusqu’à aujourd’hui'));
+  }
+  dEmpty(tb, weekTac && weekTac.publie ? 'Aucune tâche prévue pour l’instant' : 'Tableau de la semaine pas encore publié');
+  // --- À traiter
+  const td = $('dTodo'); td.innerHTML = '';
+  if (aValider.length) dRow(td, 'Demandes à valider', aValider.length + '', 'warn', 'congés et échanges');
+  const fv = fermetures.filter(f => f.statut === 'demande' || f.statut === 'attente').length;
+  if (fv) dRow(td, 'Fermetures à valider', fv + '', 'warn');
+  const low = lowList(); if (low.length) dRow(td, 'Stock bas', low.length + ' produit' + (low.length > 1 ? 's' : ''), 'warn', low.slice(0, 3).map(x => x.it.nom + ' (' + x.z + ')').join(', '));
+  if (modOn('verrerie')) { const vl = (vCat.items || []).filter(vLow); if (vl.length) dRow(td, 'Verrerie à commander', vl.length + '', 'warn', vl.slice(0, 3).map(x => x.nom).join(', ')); }
+  const zNon = zones().filter(z => !dlc[z]);
+  if (hourParis(now) >= 17 && zNon.length) dRow(td, 'Contrôle DLC', zNon.length + ' zone' + (zNon.length > 1 ? 's' : ''), 'warn', 'pas encore fait : ' + zNon.join(', '));
+  if (nOubli && dWeek === 0) dRow(td, 'Oublis de dépointage', nOubli + '', 'warn', 'à corriger dans le fichier d’heures');
+  dEmpty(td, 'Rien à traiter, tout est en ordre');
+  // --- Chiffres clés
+  $('dKpis').innerHTML = [['En service', enService.length], ['Heures semaine', fmtH(tw)], ['Fermetures OK', fs.length ? Math.round(ok * 100 / fs.length) + ' %' : '–'], ['À traiter', td.querySelectorAll('.row:not(.empty)').length]].map(([l, v]) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>').join('');
 }
 
 /* ---------- 22. Hygiène (HACCP) : températures et réceptions ---------- */
