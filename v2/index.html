@@ -170,6 +170,20 @@ const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 const base = 'etablissements/' + ETAB;
 
 const $ = id => document.getElementById(id);
+
+// iPhone : deux appuis rapides font zoomer Safari. On bloque le 2e appui et on fait le clic nous-mêmes.
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 400) {
+    e.preventDefault();
+    const b = e.target.closest('button');
+    if (b && !b.disabled) b.click();
+  }
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 const show = id => { ['loading', 'sNames', 'sPin', 'sHome'].forEach(s => $(s).hidden = s !== id); };
 
 /* ---------- Heure de Paris ---------- */
