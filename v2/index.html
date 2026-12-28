@@ -300,6 +300,13 @@
   .invtools #caveAdmin { display:inline-flex; } .invtools #caveAdmin[hidden] { display:none !important; }
   #trList { max-height:45vh; overflow:auto; } #trForm .seg { margin:0; } #trForm .seg button { font-size:10px; letter-spacing:.04em; }
   #vSheet .seg { margin:0 0 4px; }
+  /* Hygiène */
+  .hrow .tin { display:flex; align-items:center; gap:4px; } .hrow .tin input { width:70px; height:40px; text-align:center; font-family:var(--serif); font-size:19px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
+  .hrow .tin span { color:var(--muted); font-size:13px; } .hrow.tok .tin input { border-color:var(--ok); } .hrow.low .tin input { border-color:var(--stop); color:var(--stop); }
+  .numin { width:100%; font-family:var(--serif); font-size:17px; padding:11px 12px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
+  .checks { display:flex; gap:6px; flex-wrap:wrap; } .checks .zc { padding:8px 12px 7px; }
+  .eqn { width:100%; font-family:var(--serif); font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
+  #hMoment { margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -347,6 +354,7 @@
     <div class="widgets">
       <button class="w wide" id="clWBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg></span><span class="wl">Ma checklist</span><span class="wv" id="wClV"></span><span class="ws" id="wClS"></span><span class="wbar"><i id="wClBar"></i></span></button>
       <div class="w static" id="myPosteRow"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></span><span class="wl">Mon poste</span><span class="wv" id="wPosteV"></span><span class="ws" id="wPosteS"></span></div>
+      <button class="w" id="haccpBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><path d="M12 9v6"/></svg></span><span class="wl">Hygiène</span><span class="wv" id="wHaccpV"></span><span class="ws" id="wHaccpS"></span></button>
       <button class="w" id="myCloseBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 12l2.2 2.2 4.8-4.7"/></svg></span><span class="wl">Ma fermeture</span><span class="wv" id="wCloseV"></span><span class="ws" id="wCloseS"></span></button>
       <button class="w" id="dlcBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></span><span class="wl">Contrôle DLC</span><span class="wv" id="wDlcV"></span><span class="ws" id="wDlcS"></span></button>
       <button class="w" id="invBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M10 3h4v3.2l1.6 2.6V19a2 2 0 0 1-2 2h-3.2a2 2 0 0 1-2-2V8.8L10 6.2z"/><path d="M8.4 13.5h7.2"/></svg></span><span class="wl">Inventaire</span><span class="wv" id="wInvV"></span><span class="ws" id="wInvS"></span></button>
@@ -511,6 +519,36 @@
     </div>
     <button class="link" id="trClose">Fermer</button></div></div>
 
+  <!-- 22. Hygiène (HACCP) -->
+  <section id="sHaccp" hidden>
+    <h2 class="title">Hygiène</h2>
+    <div class="seg s2" id="hTabs"><button data-v="temp">Températures</button><button data-v="recep">Réceptions</button></div>
+    <div id="hTemp">
+      <div class="seg s2" id="hMoment"><button data-m="ouverture">Ouverture</button><button data-m="fermeture">Fermeture</button></div>
+      <p class="sub" id="hInfo"></p>
+      <div class="rows" id="hList"></div>
+      <div class="invtools" id="hAdmin" hidden><button class="mini" id="hEqBtn">Gérer les appareils</button></div>
+      <div id="hEq" hidden></div>
+      <h3>7 derniers jours</h3>
+      <div class="rows" id="hHist"></div>
+    </div>
+    <div id="hRecep" hidden>
+      <div class="card form">
+        <label>Fournisseur</label><input type="text" id="rFour" placeholder="Nom du fournisseur">
+        <label>Produits reçus</label><input type="text" id="rProd" placeholder="Ex. agrumes, crème, glace…">
+        <label>Température à réception (°C, produits frais)</label><input type="number" id="rTemp" inputmode="decimal" step="0.1" placeholder="Facultatif" class="numin">
+        <label>Contrôles</label>
+        <div class="checks"><button class="zc on" data-c="emballage">Emballage OK</button><button class="zc on" data-c="dlc">DLC OK</button><button class="zc on" data-c="conforme">Conforme</button></div>
+        <label>Commentaire (obligatoire si non conforme)</label><textarea id="rCom" rows="2"></textarea>
+      </div>
+      <p class="err" id="rErr"></p>
+      <button class="punch in slim" id="rSend"><b>Enregistrer la réception</b></button>
+      <h3>Dernières réceptions</h3>
+      <div class="rows" id="rList"></div>
+    </div>
+    <button class="link" id="hBack">Retour</button>
+  </section>
+
   <!-- 20. Verrerie -->
   <section id="sVerre" hidden>
     <h2 class="title">Verrerie</h2>
@@ -661,7 +699,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 24;
+const APP_VERSION = 25;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -703,7 +741,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd', 'sVerre', 'sCmd', 'sCmdEdit'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd', 'sVerre', 'sCmd', 'sCmdEdit', 'sHaccp'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); $('topBack').hidden = ['loading', 'sNames', 'sHome'].includes(id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -840,6 +878,7 @@ onAuthStateChanged(auth, async user => {
   listen();
   remListen();
   verreListen();
+  haccpListen();
   setupNotifs();
 });
 
@@ -979,6 +1018,11 @@ function renderHome() {
   }
   if (modOn('verrerie')) { const vl = (vCat.items || []).filter(vLow).length; setW('wVerre', vl ? vl + ' à cder' : 'OK', vl ? 'sous le stock tampon' : 'Sorties et entrées', vl > 0 && isManager()); }
   if (modOn('commandes') && isManager()) setW('wCmd', 'Commandes', 'Fournisseurs');
+  if (modOn('haccp')) {
+    const m = momentAuto(), vals = relevesDe(serviceDay(now), m), n = hEqs.filter(e => vals[e.id] && vals[e.id].t !== undefined).length, bad = hEqs.filter(e => vals[e.id] && horsPlage(e, vals[e.id].t)).length;
+    setW('wHaccp', bad ? bad + ' hors plage' : n + ' / ' + hEqs.length, bad ? 'températures à surveiller' : 'températures · ' + m, bad > 0 || (n < hEqs.length && !!s.open));
+  }
+  $('haccpBtn').hidden = !modOn('haccp');
   setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
@@ -1993,7 +2037,7 @@ $('zpSheet').onclick = e => { if (e.target.id === 'zpSheet') $('zpSheet').hidden
 $('zpNew').onclick = () => { $('zpSheet').hidden = true; npZones = [zpZone]; $('npNom').value = $('zpSearch').value; show('sProd'); renderProd(); };
 
 /* ---------- Modules (activés par établissement) ---------- */
-const MODULES = [['verrerie', 'Verrerie'], ['commandes', 'Commandes fournisseurs'], ['pertes', 'Pertes et casse']];
+const MODULES = [['haccp', 'Hygiène (HACCP)'], ['verrerie', 'Verrerie'], ['commandes', 'Commandes fournisseurs'], ['pertes', 'Pertes et casse']];
 const modOn = m => { const v = (etab.modules || {})[m]; return v === undefined ? true : !!v; };   // activé par défaut, sauf réglage contraire
 function applyModules() {
   $('perteBtn').hidden = !modOn('pertes'); $('cmdBtn').hidden = !modOn('commandes') || !isManager(); $('verreBtn').hidden = !modOn('verrerie');
@@ -2010,6 +2054,124 @@ function renderModules() {
     box.append(r);
   });
 }
+
+/* ---------- 22. Hygiène (HACCP) : températures et réceptions ---------- */
+const EQ_DEFAUT = [
+  { id: 'frigo_bar_1', nom: 'Frigo bar 1', min: 0, max: 4 }, { id: 'frigo_bar_2', nom: 'Frigo bar 2', min: 0, max: 4 },
+  { id: 'frigo_office', nom: 'Frigo office', min: 0, max: 4 },
+  { id: 'congel_bar', nom: 'Congélateur bar', min: -25, max: -18 }, { id: 'congel_office', nom: 'Congélateur office', min: -25, max: -18 },
+  { id: 'eurocave', nom: 'Eurocave', min: 8, max: 14 }
+];
+let hEqs = EQ_DEFAUT, hReleves = [], hRecs = [], hUnsubs = [], hView = 'temp', hMoment = 'ouverture', hEqEdit = false;
+const momentAuto = () => { const h = hourParis(new Date()); return (h >= 23 || h < 8) ? 'fermeture' : 'ouverture'; };
+const hKey = (date, m) => date + '_' + m;
+function haccpListen() {
+  if (hUnsubs.length) return;
+  hUnsubs.push(onSnapshot(ref('reglages', 'haccp'), s => { const d = s.data(); hEqs = d && d.equipements ? d.equipements : EQ_DEFAUT; refreshH(); }));
+  hUnsubs.push(onSnapshot(query(col('haccpReleves'), where('date', '>=', addDays(dayKey(new Date()), -7))), s => { hReleves = s.docs.map(d => ({ id: d.id, ...d.data() })); refreshH(); }));
+  hUnsubs.push(onSnapshot(query(col('receptions'), where('date', '>=', addDays(dayKey(new Date()), -14))), s => { hRecs = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); refreshH(); }));
+}
+function refreshH() { if (screen === 'sHaccp') renderHaccp(); else if (screen === 'sHome') renderHome(); }
+const relevesDe = (date, m) => ((hReleves.find(r => r.id === hKey(date, m)) || {}).valeurs) || {};
+const horsPlage = (eq, t) => t !== null && t !== '' && t !== undefined && (Number(t) < eq.min || Number(t) > eq.max);
+$('haccpBtn').onclick = () => { haccpListen(); hMoment = momentAuto(); hEqEdit = false; show('sHaccp'); renderHaccp(); };
+$('hBack').onclick = () => { show('sHome'); renderHome(); };
+$('hTabs').querySelectorAll('button').forEach(b => b.onclick = () => { hView = b.dataset.v; renderHaccp(); });
+$('hMoment').querySelectorAll('button').forEach(b => b.onclick = () => { hMoment = b.dataset.m; renderHaccp(); });
+$('hEqBtn').onclick = () => { hEqEdit = !hEqEdit; renderHaccp(); };
+function renderHaccp() {
+  $('hTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === hView));
+  $('hTemp').hidden = hView !== 'temp'; $('hRecep').hidden = hView !== 'recep';
+  if (hView === 'recep') return renderRecep();
+  $('hMoment').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === hMoment));
+  const date = serviceDay(new Date()), vals = relevesDe(date, hMoment);
+  const n = hEqs.filter(e => vals[e.id] && vals[e.id].t !== undefined).length, bad = hEqs.filter(e => vals[e.id] && horsPlage(e, vals[e.id].t)).length;
+  $('hInfo').textContent = n + ' / ' + hEqs.length + ' appareils relevés · ' + (hMoment === 'ouverture' ? 'ouverture' : 'fermeture') + ' du ' + frDate(date) + (bad ? ' · ' + bad + ' hors plage' : '');
+  const box = $('hList'); box.innerHTML = '';
+  hEqs.forEach(eq => {
+    const v = vals[eq.id] || {}, bad = horsPlage(eq, v.t);
+    const r = document.createElement('div'); r.className = 'irow hrow' + (bad ? ' low' : '') + (v.t !== undefined && !bad ? ' tok' : '');
+    r.innerHTML = '<div class="in"><b></b><small></small></div><div class="tin"><input type="number" inputmode="decimal" step="0.1" placeholder="°C"><span>°C</span></div>';
+    r.querySelector('b').textContent = eq.nom;
+    r.querySelector('small').textContent = 'Plage ' + eq.min + ' à ' + eq.max + ' °C' + (v.par ? ' · ' + v.par + ' à ' + v.a : '') + (v.action ? ' · action : ' + v.action : '');
+    const inp = r.querySelector('input'); inp.value = v.t ?? '';
+    inp.onchange = async () => {
+      if (inp.value === '') return;
+      const t = Number(String(inp.value).replace(',', '.'));
+      let action = '';
+      if (horsPlage(eq, t)) {
+        action = prompt(eq.nom + ' est à ' + t + ' °C (plage ' + eq.min + ' à ' + eq.max + ' °C).\nQuelle action as-tu faite ? (ex. porte mal fermée, produits déplacés, technicien appelé…)') || '';
+        if (!action.trim()) { toast('Action obligatoire', 'Note ce que tu as fait pour corriger', true); inp.value = v.t ?? ''; return; }
+      }
+      try {
+        await setDoc(ref('haccpReleves', hKey(date, hMoment)), { date, moment: hMoment, majLe: serverTimestamp(), valeurs: { [eq.id]: { t, par: me.prenom, a: hhmm(new Date()), nom: eq.nom, min: eq.min, max: eq.max, horsPlage: horsPlage(eq, t), action: action.trim() } } }, { merge: true });
+        if (horsPlage(eq, t)) ping();
+        if (navigator.vibrate) navigator.vibrate(horsPlage(eq, t) ? [80, 60, 80] : 15);
+      } catch (e) { toast('Pas enregistré', errText(e), true); }
+    };
+    box.append(r);
+  });
+  // Appareils (administrateur)
+  $('hAdmin').hidden = !isAdmin(); $('hEqBtn').textContent = hEqEdit ? 'Terminer' : 'Gérer les appareils';
+  const eqBox = $('hEq'); eqBox.hidden = !hEqEdit; eqBox.innerHTML = '';
+  if (hEqEdit) {
+    const rows = document.createElement('div'); rows.className = 'rows';
+    const save = list => setDoc(ref('reglages', 'haccp'), { equipements: list }).catch(e => toast('Refusé', errText(e), true));
+    hEqs.forEach((eq, i) => {
+      const r = document.createElement('div'); r.className = 'irow';
+      r.innerHTML = '<div class="in"><input type="text" class="eqn"></div><label class="seuil ok">Min<input class="mn" type="number" step="0.5"></label><label class="seuil ok">Max<input class="mx" type="number" step="0.5"></label><button class="rmz">×</button>';
+      r.querySelector('.eqn').value = eq.nom; r.querySelector('.mn').value = eq.min; r.querySelector('.mx').value = eq.max;
+      const upd = () => { const l = hEqs.map(x => Object.assign({}, x)); l[i] = Object.assign(l[i], { nom: r.querySelector('.eqn').value.trim() || eq.nom, min: Number(r.querySelector('.mn').value), max: Number(r.querySelector('.mx').value) }); save(l); };
+      r.querySelectorAll('input').forEach(x => x.onchange = upd);
+      r.querySelector('.rmz').onclick = () => { if (confirm('Retirer « ' + eq.nom + ' » ?')) save(hEqs.filter((_, j) => j !== i)); };
+      rows.append(r);
+    });
+    eqBox.append(rows);
+    const add = document.createElement('button'); add.className = 'ghost'; add.textContent = '+ Ajouter un appareil';
+    add.onclick = () => { const nom = prompt('Nom de l\u2019appareil :'); if (!nom) return; save([...hEqs, { id: slug(nom).replace(/-/g, '_') + '_' + Date.now().toString(36).slice(-4), nom, min: 0, max: 4 }]); };
+    eqBox.append(add);
+  }
+  // Historique 7 jours
+  const hist = $('hHist'); hist.innerHTML = '';
+  hReleves.slice().sort((a, b) => b.id.localeCompare(a.id)).slice(0, 14).forEach(rv => {
+    const vs = Object.values(rv.valeurs || {}), nb = vs.filter(x => x.horsPlage).length;
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="nm"></span><span class="t"></span>';
+    r.querySelector('.nm').textContent = frDate(rv.date) + ' · ' + (rv.moment === 'ouverture' ? 'Ouverture' : 'Fermeture');
+    r.querySelector('.t').textContent = vs.length + ' / ' + hEqs.length + (nb ? ' · ' + nb + ' hors plage' : ' · OK');
+    if (nb) r.querySelector('.t').classList.add('warn');
+    hist.append(r);
+  });
+  if (!hist.children.length) hist.innerHTML = '<div class="row empty">Aucun relevé pour l\u2019instant</div>';
+}
+// Réceptions
+document.querySelectorAll('#hRecep .checks .zc').forEach(b => b.onclick = () => b.classList.toggle('on'));
+function renderRecep() {
+  const box = $('rList'); box.innerHTML = '';
+  hRecs.slice().sort((a, b) => (ts(b.le) || 0) - (ts(a.le) || 0)).slice(0, 15).forEach(r0 => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="nm"></span><span class="t"></span>';
+    r.querySelector('.nm').textContent = r0.fournisseur + ' · ' + (r0.produits || '') + (r0.temp !== null && r0.temp !== undefined && r0.temp !== '' ? ' · ' + r0.temp + ' °C' : '');
+    r.querySelector('.t').textContent = (r0.conforme ? 'Conforme' : 'Non conforme') + ' · ' + frDate(r0.date);
+    if (!r0.conforme) r.querySelector('.t').classList.add('warn');
+    box.append(r);
+  });
+  if (!box.children.length) box.innerHTML = '<div class="row empty">Aucune réception enregistrée</div>';
+}
+$('rSend').onclick = async () => {
+  const four = $('rFour').value.trim(), prod = $('rProd').value.trim();
+  const c = k => document.querySelector('#hRecep .zc[data-c="' + k + '"]').classList.contains('on');
+  const conforme = c('conforme') && c('emballage') && c('dlc'), com = $('rCom').value.trim();
+  if (!four) return $('rErr').textContent = 'Indique le fournisseur.';
+  if (!conforme && !com) return $('rErr').textContent = 'Explique ce qui n\u2019est pas conforme.';
+  try {
+    await addDoc(col('receptions'), { fournisseur: four, produits: prod, temp: $('rTemp').value === '' ? null : Number($('rTemp').value), emballage: c('emballage'), dlc: c('dlc'), conforme, commentaire: com, par: me.prenom, date: dayKey(new Date()), le: serverTimestamp(), majLe: serverTimestamp() });
+    if (!conforme) ping();
+    $('rFour').value = ''; $('rProd').value = ''; $('rTemp').value = ''; $('rCom').value = ''; $('rErr').textContent = '';
+    document.querySelectorAll('#hRecep .checks .zc').forEach(b => b.classList.add('on'));
+    toast('Réception enregistrée', four + (conforme ? ' · conforme' : ' · non conforme'), !conforme);
+  } catch (e) { $('rErr').textContent = errText(e); }
+};
 
 /* ---------- 20. Verrerie (cartons par réserve, tampon et max) ---------- */
 const RES = ['Cage', 'Murat', 'Plonge'], RESL = { Cage: 'Cage', Murat: 'Local Murat', Plonge: 'Local plonge' };
