@@ -261,6 +261,8 @@
   @media (prefers-color-scheme: dark) { .f-H { background:#4a5163; } }
   .legrow { align-items:flex-start; gap:10px; } .legrow .lt { flex:1; font-size:15px; } .legrow small { display:block; color:var(--muted); font-size:12px; font-style:italic; }
   .notdue { opacity:.45; }
+  .irow.dayh { padding:10px 16px 6px; background:var(--fill); } .irow.dayh b { flex:1; font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-ink); }
+  .irow.tdone .in b { text-decoration:line-through; color:var(--muted); } .irow.tdone small { color:var(--ok) !important; font-style:normal; }
 </style>
 </head>
 <body>
@@ -501,7 +503,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -1702,6 +1704,38 @@ function renderTac() {
   g.innerHTML = html;
   if (mgr) g.querySelectorAll('.tc:not(:disabled)').forEach(b => b.onclick = () => pickTac(b.dataset.p, Number(b.dataset.i)));
   body.append(g);
+  // Détail par personne : le nom de chaque tâche, jour par jour (menus déroulants)
+  const h = document.createElement('h3'); h.textContent = 'Détail par personne'; body.append(h);
+  people.forEach(x => {
+    const days = [0, 1, 2, 3, 4, 5, 6].filter(i => (cases[cellKey(x.p, i)] || []).length);
+    const n = days.reduce((a, i) => a + cases[cellKey(x.p, i)].length, 0);
+    const done = days.reduce((a, i) => a + cases[cellKey(x.p, i)].filter(t => faites[doneKey(x.p, i, t)]).length, 0);
+    const key = 'tac|' + x.p;
+    const wrap = document.createElement('div'); wrap.className = 'acc' + (invOpen[key] ? ' open' : '');
+    const head = document.createElement('button'); head.className = 'acch';
+    head.innerHTML = '<span class="an"></span><span class="ac"></span><span class="chev"></span>';
+    head.querySelector('.an').textContent = x.p;
+    head.querySelector('.ac').textContent = n ? done + ' / ' + n + ' fait' + (done > 1 ? 's' : '') : 'aucune tâche';
+    head.querySelector('.ac').classList.toggle('full', n > 0 && done === n);
+    head.onclick = () => { invOpen[key] = !invOpen[key]; saveOpen(); wrap.classList.toggle('open', invOpen[key]); };
+    const b = document.createElement('div'); b.className = 'accb';
+    days.forEach(i => {
+      const code = x.codes[i], L = SHIFT_L[String(code || '').trim().toUpperCase()];
+      const dh = document.createElement('div'); dh.className = 'irow dayh';
+      dh.innerHTML = '<b></b>' + (L ? '<span class="sl s-' + L + '">' + L + '</span>' : '');
+      dh.querySelector('b').textContent = JOURS[i] + ' ' + frDate(addDays(tacWeek, i));
+      b.append(dh);
+      cases[cellKey(x.p, i)].forEach(num => {
+        const t = tacOf(num) || { n: num, t: 'Tâche ' + num, f: 'H' }, d = faites[doneKey(x.p, i, num)];
+        const r = document.createElement('div'); r.className = 'irow' + (d ? ' tdone' : '');
+        r.innerHTML = '<span class="num f-' + t.f + '">' + num + '</span><div class="in"><b></b><small></small></div>';
+        r.querySelector('b').textContent = t.t;
+        r.querySelector('small').textContent = d ? '✓ fait' + (d.a ? ' à ' + d.a : '') : t.z || '';
+        b.append(r);
+      });
+    });
+    wrap.append(head, b); body.append(wrap);
+  });
 }
 function renderTacLegend(ab) {
   const zones = [...new Set(tacDef().map(t => t.z))];
