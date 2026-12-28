@@ -228,6 +228,20 @@
   .sub.left { text-align:left; margin:8px 0 0; }
   .vcard .det { margin:10px 0 4px; } .vcard .com { color:var(--muted); font-style:italic; margin:4px 0; } .vcard .com.mgr { color:var(--gold-ink); }
   #demActions .ghost { margin-top:0; }
+  /* Widgets façon iPhone */
+  .widgets { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .w { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:118px; padding:14px 14px 13px; background:var(--card); border:1px solid var(--line); border-radius:16px; color:var(--ink); font:inherit; text-align:left; cursor:pointer; overflow:hidden; transition:transform .12s; box-shadow:0 2px 10px rgba(37,42,54,.05); }
+  .w:active { transform:scale(.97); } .w.static { cursor:default; } .w.static:active { transform:none; }
+  .w.wide { grid-column:span 2; min-height:96px; }
+  .w .wi { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--gold) 16%, transparent); margin-bottom:auto; }
+  .w .wi svg { width:17px; height:17px; fill:none; stroke:var(--gold-ink); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .w.wide .wi { position:absolute; top:14px; right:14px; margin:0; }
+  .w .wl { font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-ink); margin-top:10px; }
+  .w.wide .wl { margin-top:0; }
+  .w .wv { font-size:22px; font-weight:400; line-height:1.15; letter-spacing:-.01em; }
+  .w .ws { font-size:13px; font-style:italic; color:var(--muted); line-height:1.3; }
+  .w.warn { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+  .w.warn .wi { background:var(--gold); } .w.warn .wi svg { stroke:#fff; }
 </style>
 </head>
 <body>
@@ -271,22 +285,26 @@
     <button class="alert soft" id="notifBtn" hidden>Activer les notifications ›</button>
 
     <h3>Aujourd'hui</h3>
-    <div class="rows">
-      <button class="row act" id="planBtn"><span>Planning</span><span class="t" id="planTxt">›</span></button>
-      <button class="row act" id="demBtn"><span>Congés et échanges</span><span class="t" id="demTxt">›</span></button>
-      <div class="row" id="myPosteRow" hidden><span>Mon poste</span><span class="t" id="myPosteTxt"></span></div>
-      <button class="row act" id="myCloseBtn"><span>Ma fermeture</span><span class="t" id="myCloseTxt">›</span></button>
-      <button class="row act" id="dlcBtn"><span>Contrôle DLC</span><span class="t" id="dlcTxt">›</span></button>
-      <button class="row act" id="invBtn"><span>Inventaire</span><span class="t">Premix &amp; maison ›</span></button>
+    <div class="widgets">
+      <div class="w static" id="myPosteRow"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></span><span class="wl">Mon poste</span><span class="wv" id="wPosteV"></span><span class="ws" id="wPosteS"></span></div>
+      <button class="w" id="myCloseBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 12l2.2 2.2 4.8-4.7"/></svg></span><span class="wl">Ma fermeture</span><span class="wv" id="wCloseV"></span><span class="ws" id="wCloseS"></span></button>
+      <button class="w" id="dlcBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></span><span class="wl">Contrôle DLC</span><span class="wv" id="wDlcV"></span><span class="ws" id="wDlcS"></span></button>
+      <button class="w" id="invBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M10 3h4v3.2l1.6 2.6V19a2 2 0 0 1-2 2h-3.2a2 2 0 0 1-2-2V8.8L10 6.2z"/><path d="M8.4 13.5h7.2"/></svg></span><span class="wl">Inventaire</span><span class="wv" id="wInvV"></span><span class="ws" id="wInvS"></span></button>
+    </div>
+
+    <h3>Planning</h3>
+    <div class="widgets">
+      <button class="w wide" id="planBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="wl">Mon planning</span><span class="wv" id="wPlanV"></span><span class="ws" id="wPlanS"></span></button>
+      <button class="w wide" id="demBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span class="wl">Congés et échanges</span><span class="wv" id="wDemV"></span><span class="ws" id="wDemS"></span></button>
     </div>
 
     <div id="mgrTools" hidden>
       <h3>Manager</h3>
-      <div class="rows">
-        <button class="row act" id="postesBtn"><span>Postes du jour</span><span class="t" id="postesTxt">›</span></button>
-        <button class="row act" id="assignBtn"><span>Répartir les fermetures</span><span class="t">›</span></button>
-        <button class="row act" id="demValBtn"><span>Demandes à valider</span><span class="t" id="demValTxt">›</span></button>
-        <button class="row act" id="valListBtn"><span>Fermetures à valider</span><span class="t" id="valCount">›</span></button>
+      <div class="widgets">
+        <button class="w" id="postesBtn"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.8"/><circle cx="16" cy="9" r="2.8"/><path d="M3 19c.8-2.8 2.8-4.3 5-4.3s4.2 1.5 5 4.3M11 19c.8-2.8 2.8-4.3 5-4.3s4.2 1.5 5 4.3"/></svg></span><span class="wl">Postes du jour</span><span class="wv" id="wPostesV"></span><span class="ws" id="wPostesS"></span></button>
+        <button class="w" id="assignBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/><circle cx="18.5" cy="18" r="1.6"/></svg></span><span class="wl">Répartition</span><span class="wv" id="wRepV"></span><span class="ws" id="wRepS"></span></button>
+        <button class="w" id="valListBtn"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 4.9-5"/></svg></span><span class="wl">Fermetures à valider</span><span class="wv" id="wValV"></span><span class="ws" id="wValS"></span></button>
+        <button class="w" id="demValBtn"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 4.9-5"/></svg></span><span class="wl">Demandes à valider</span><span class="wv" id="wDemValV"></span><span class="ws" id="wDemValS"></span></button>
       </div>
     </div>
 
@@ -447,7 +465,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -728,32 +746,40 @@ function renderHome() {
     btn.disabled = true;
   }
   const POSTE = { office: 'Office', salle: 'Bar · salle', bar: 'Bar · bar' };
+  const setW = (id, v, sub, warn) => { $(id + 'V').textContent = v; $(id + 'S').textContent = sub; $(id + 'V').parentElement.classList.toggle('warn', !!warn); };
+  // Planning : aujourd'hui et demain
   {
     const idx = (new Date(dayKey(now) + 'T12:00:00Z').getUTCDay() + 6) % 7;
     const mine = weekPlan && weekPlan.publie !== false ? (weekPlan.lignes || {})[me.prenom] : null;
-    $('planTxt').textContent = mine && mine[idx] ? 'Aujourd’hui : ' + codeInfo(mine[idx]).c.toLowerCase() + ' ›' : '›';
+    const grp = ((weekPlan || {}).groupes || {})[me.prenom] || (me.role === 'officier' ? 'Officier' : 'Bar');
+    const c = mine ? mine[idx] : '', dem = mine && idx < 6 ? mine[idx + 1] : '';
+    const inf = codeInfo(c);
+    setW('wPlan', inf ? inf.c.charAt(0) + inf.c.slice(1).toLowerCase() : 'Non planifié',
+      (inf ? hoursOf(c, grp) : 'Pas d\u2019horaire aujourd\u2019hui') + (dem ? ' · Demain : ' + codeInfo(dem).c.toLowerCase() : ''));
   }
-  $('myPosteRow').hidden = !postes[me.prenom];
-  $('myPosteTxt').textContent = POSTE[postes[me.prenom]] || '';
-  if (isManager()) { const n = Object.keys(postes).filter(k => postes[k]).length; $('postesTxt').textContent = n ? n + ' attribué' + (n > 1 ? 's' : '') + ' ›' : 'À faire ›'; $('postesTxt').classList.toggle('warn', !n); }
-  const aRepondre = pourMoi.filter(d => d.statut === 'attente').length, enCours = mesDem.filter(d => ['attente', 'acceptee'].includes(d.statut)).length;
-  $('demTxt').textContent = aRepondre ? aRepondre + ' à répondre ›' : enCours ? enCours + ' en cours ›' : '›';
-  $('demTxt').classList.toggle('warn', aRepondre > 0);
-  if (isManager()) { $('demValTxt').textContent = aValider.length ? aValider.length + ' ›' : '›'; $('demValTxt').classList.toggle('warn', aValider.length > 0); }
+  setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
-  $('myCloseTxt').textContent = aff === undefined ? 'À choisir ›' : aff === null ? 'Aucune ›' : aff + ' ›';
-  $('myCloseTxt').classList.toggle('warn', aff === undefined && !!s.open);
+  setW('wClose', aff === undefined ? 'À choisir' : aff === null ? 'Aucune' : aff, aff ? 'Checklist au départ' : aff === null ? 'Pas de fermeture ce soir' : 'Touche pour choisir', aff === undefined && !!s.open);
   const todo = dlcTodo();
-  $('dlcTxt').textContent = todo.length ? todo.length + ' zone' + (todo.length > 1 ? 's' : '') + ' à contrôler ›' : 'Tout est contrôlé ✓';
-  $('dlcTxt').classList.toggle('warn', todo.length > 0);
+  setW('wDlc', todo.length ? todo.length + ' zone' + (todo.length > 1 ? 's' : '') : 'Fait ✓', todo.length ? 'à contrôler : ' + todo.join(', ') : 'Tout est contrôlé', todo.length > 0);
+  setW('wInv', 'Compter', 'Premix et produits maison');
+  const aRepondre = pourMoi.filter(d => d.statut === 'attente').length, enCours = mesDem.filter(d => ['attente', 'acceptee'].includes(d.statut)).length;
+  setW('wDem', aRepondre ? aRepondre + ' à répondre' : enCours ? enCours + ' en cours' : 'Aucune', aRepondre ? 'Un collègue te propose un échange' : 'Demander un congé ou un échange', aRepondre > 0);
+  if (isManager()) {
+    const np = Object.keys(postes).filter(k => postes[k]).length;
+    setW('wPostes', np ? np + ' attribué' + (np > 1 ? 's' : '') : 'À faire', np ? 'Touche pour modifier' : 'Office, salle ou bar', !np);
+    setW('wRep', 'Fermetures', 'Qui fait quel bloc');
+    const nf = fermetures.length, live = fermetures.filter(f => f.statut === 'demande').length;
+    setW('wVal', nf ? String(nf) : '0', live ? live + ' attend' + (live > 1 ? 'ent' : '') + ' pour partir' : nf ? 'à valider après coup' : 'Rien à valider', nf > 0);
+    setW('wDemVal', String(aValider.length), aValider.length ? 'congés ou échanges' : 'Rien à valider', aValider.length > 0);
+  }
   // Bandeaux
   $('waitBtn').hidden = !myRequest;
   if (myRequest) $('waitBtn').textContent = 'Fermeture ' + myRequest.type + ' : en attente d\u2019un manager ›';
   const n = fermetures.length, live = fermetures.filter(f => f.statut === 'demande').length;
   $('valBtn').hidden = !isManager() || !live;
   if (live) $('valBtn').textContent = live + (live > 1 ? ' personnes attendent' : ' personne attend') + ' ta validation pour partir ›';
-  $('valCount').textContent = n ? n + ' ›' : '›';
   // Mes pointages
   const lbl = { a1: 'Arrivée', d1: 'Départ', a2: 'Retour', d2: 'Départ' };
   const mine = $('mine'); mine.innerHTML = '';
