@@ -114,6 +114,49 @@
   .toast span { color:var(--muted); font-size:16px; font-style:italic; }
   .spin { width:22px; height:22px; border:1.5px solid var(--line); border-top-color:var(--gold); border-radius:50%; animation:rot .8s linear infinite; margin:60px auto; }
   @keyframes rot { to { transform:rotate(360deg); } }
+
+  /* Écrans de fermeture */
+  .title { font-size:30px; font-weight:300; text-align:center; margin:0 0 8px; }
+  .sub { color:var(--muted); font-size:16px; font-style:italic; text-align:center; line-height:1.45; margin:0 6px 18px; }
+  h2.part { font-size:22px; font-weight:400; margin:26px 2px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:18px 18px; font-size:17px; line-height:1.45; }
+  .card p { margin:8px 0; } .card ul { margin:6px 0 10px; padding-left:20px; }
+  .rt { font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--gold-ink); margin-bottom:6px; }
+  button.row { width:100%; background:none; border:0; border-top:1px solid var(--line); font:inherit; color:var(--ink); text-align:left; cursor:pointer; }
+  button.row:first-child { border-top:0; }
+  .row.act:active { background:var(--fill); }
+  .row.sel select { margin-left:auto; max-width:55%; font-family:var(--serif); font-size:16px; color:var(--gold-ink); background:transparent; border:0; text-align:right; -webkit-appearance:none; appearance:none; padding:4px 0; }
+  .ghost { width:100%; margin-top:12px; padding:18px 16px; border:1px solid var(--gold); border-radius:4px; background:transparent; color:var(--ink); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; font-family:var(--sans); font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; }
+  .ghost b { font-weight:600; } .ghost small { font-family:var(--serif); font-size:15px; font-style:italic; letter-spacing:0; text-transform:none; color:var(--muted); }
+  .ghost:active { background:var(--fill); }
+  .ghost:disabled { opacity:.4; }
+  .punch.slim { padding:20px 16px 18px; margin-top:12px; }
+  .alert { width:100%; margin:0 0 14px; padding:15px 16px; border:0; border-radius:4px; background:var(--gold); color:#fff; font-family:var(--sans); font-size:13px; font-weight:600; letter-spacing:.04em; text-align:left; cursor:pointer; animation:pulse 2s ease-in-out infinite; }
+  .alert.soft { background:var(--card); color:var(--ink); border:1px solid var(--gold); animation:none; }
+  @keyframes pulse { 50% { opacity:.82; } }
+  .task { width:100%; display:flex; align-items:flex-start; gap:14px; padding:14px 16px; background:none; border:0; border-top:1px solid var(--line); font:inherit; font-size:17px; color:var(--ink); text-align:left; cursor:pointer; }
+  .rows .task:first-child { border-top:0; }
+  .task .box { flex:0 0 24px; height:24px; border:1.5px solid var(--gold); border-radius:50%; margin-top:1px; position:relative; transition:background .15s; }
+  .task.done .box { background:var(--gold); }
+  .task.done .box::after { content:""; position:absolute; left:7px; top:3px; width:6px; height:11px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .task.done .tx { color:var(--muted); }
+  .task.locked { cursor:default; }
+  .task .tx small { display:block; font-size:14px; font-style:italic; color:var(--muted); margin-top:3px; }
+  .task .tx small.ph { color:var(--gold-ink); font-style:normal; font-family:var(--sans); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .task:active { background:var(--fill); }
+  textarea { width:100%; font-family:var(--serif); font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--ink); resize:vertical; outline:none; }
+  textarea:focus { border-color:var(--gold); }
+  .sticky { position:sticky; bottom:calc(10px + env(safe-area-inset-bottom)); margin-top:18px; padding-top:8px; background:linear-gradient(transparent, var(--bg) 30%); }
+  .count { text-align:center; font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--gold-ink); }
+  .waiting { display:flex; justify-content:center; margin:20px 0 10px; }
+  .spin.big { width:54px; height:54px; margin:10px auto; border-width:2px; animation-duration:1.4s; }
+  .vcard { margin-bottom:14px; } .vcard.live { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
+  .vh { display:flex; gap:12px; align-items:center; } .vh b { display:block; font-weight:400; font-size:19px; } .vh small { color:var(--muted); font-size:14px; font-style:italic; }
+  .tag { display:inline-block; font-family:var(--sans); font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#fff; background:var(--gold); border-radius:3px; padding:4px 8px 3px; margin:12px 0 4px !important; }
+  .tag.soft { color:var(--gold-ink); background:transparent; border:1px solid var(--gold); }
+  .vcard textarea { margin-top:10px; }
+  .two { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; align-items:stretch; }
+  .two .ghost, .two .punch { margin-top:10px; }
 </style>
 </head>
 <body>
@@ -139,7 +182,7 @@
     <div class="dots" id="dots"></div>
     <div class="pad" id="pad"></div>
     <p class="err" id="pinErr"></p>
-    <p class="foot" style="margin-top:6px">Version 6</p>
+    <p class="foot" style="margin-top:6px">Version 7</p>
     <button class="link" id="pinBack">Ce n'est pas moi</button>
   </section>
 
@@ -147,8 +190,20 @@
   <section id="sHome" hidden>
     <div class="hello" id="hello"></div>
     <div class="state"><span class="dot" id="stateDot"></span><span id="stateTxt"></span></div>
+
+    <button class="alert" id="valBtn" hidden></button>
+    <button class="alert soft" id="waitBtn" hidden></button>
+
     <button class="punch in" id="punch"><b id="punchLbl">Pointer mon arrivée</b><small id="punchSub"></small></button>
     <p class="err" id="homeErr"></p>
+
+    <div id="mgrTools" hidden>
+      <h3>Manager</h3>
+      <div class="rows">
+        <button class="row act" id="assignBtn"><span>Répartir les fermetures</span><span class="t">›</span></button>
+        <button class="row act" id="valListBtn"><span>Fermetures à valider</span><span class="t" id="valCount">›</span></button>
+      </div>
+    </div>
 
     <h3>Mes pointages</h3>
     <div class="rows" id="mine"></div>
@@ -156,8 +211,65 @@
     <h3>En service maintenant</h3>
     <div class="rows" id="team"></div>
 
-    <p class="foot">Version de test : ces pointages ne vont pas encore dans le fichier d'heures.<br>Continue à pointer aussi sur l'appli habituelle.</p>
+    <p class="foot">Version de test : les pointages vont dans l'onglet « Pointages v2 (test) », pas encore dans « Saisie ».<br>Continue à pointer aussi sur l'appli habituelle.</p>
     <button class="link" id="logout">Changer de personne</button>
+  </section>
+
+  <!-- 4. Fermeture ou pas -->
+  <section id="sChoice" hidden>
+    <h2 class="title">Tu fais une fermeture ?</h2>
+    <div class="rows" id="types"></div>
+    <button class="ghost" id="noClose">Non, je pars juste</button>
+    <button class="link" id="choiceBack">Retour</button>
+  </section>
+
+  <!-- 5. Checklist -->
+  <section id="sCheck" hidden>
+    <h2 class="title" id="clTitle"></h2>
+    <p class="sub" id="clSub"></p>
+    <div id="tasks"></div>
+    <h3>Commentaire (facultatif)</h3>
+    <textarea id="comment" rows="3" placeholder="Un souci, une rupture, une info pour le manager…"></textarea>
+    <div class="sticky">
+      <div class="count" id="count"></div>
+      <button class="punch out slim" id="finish"><b>Terminer la fermeture</b></button>
+    </div>
+    <button class="link" id="clBack">Retour</button>
+  </section>
+
+  <!-- 6. Fin de fermeture : validation -->
+  <section id="sFinish" hidden>
+    <h2 class="title">Validation</h2>
+    <div class="card" id="recap"></div>
+    <p class="err" id="finErr"></p>
+    <div id="finBtns"></div>
+    <button class="link" id="finBack">Retour à la checklist</button>
+  </section>
+
+  <!-- 7. En attente d'un manager -->
+  <section id="sWait" hidden>
+    <div class="waiting"><div class="spin big"></div></div>
+    <h2 class="title">En attente d'un manager</h2>
+    <p class="sub" id="waitTxt">Ta demande est partie. Reste pointé : dès qu'un manager valide, ton départ est enregistré automatiquement.</p>
+    <button class="ghost" id="cancelWait">Annuler la demande</button>
+    <button class="link" id="waitHome">Retour à l'accueil</button>
+  </section>
+
+  <!-- 8. Fermetures à valider (managers) -->
+  <section id="sVal" hidden>
+    <h2 class="title">À valider</h2>
+    <div id="valList"></div>
+    <button class="link" id="valBack">Retour</button>
+  </section>
+
+  <!-- 9. Répartition (managers) -->
+  <section id="sAssign" hidden>
+    <h2 class="title">Répartition</h2>
+    <p class="sub" id="assignSub"></p>
+    <div id="assignList"></div>
+    <div class="sticky"><button class="punch out slim" id="assignSave"><b>Enregistrer</b></button></div>
+    <p class="err" id="assignErr"></p>
+    <button class="link" id="assignBack">Retour</button>
   </section>
 </main>
 <div class="toast" id="toast" hidden></div>
@@ -165,8 +277,8 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, doc, getDoc, setDoc, collection, query, where, onSnapshot, serverTimestamp }
-  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
+  onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CONFIG = {
   apiKey: 'AIzaSyC_Fj5vEAbEol-yU5WlxwzSf0EqTUmcN2A',
@@ -178,29 +290,34 @@ const CONFIG = {
 };
 const ETAB = 'baronne';
 const PIN_PREFIX = 'Baronne-';
-const NIGHT_LIMIT_HOUR = 8;     // avant 8h, un départ clôture le service de la veille
+const NIGHT_LIMIT_HOUR = 8;     // avant 8h, c'est encore le service de la veille
 const MAX_SERVICE_HOURS = 14;   // au-delà, un service resté ouvert est considéré comme un oubli
 const ANTI_DOUBLE_MIN = 2;
+const PENDING_ALWAYS = ['Office midi'];   // fermetures qui peuvent toujours partir « validation plus tard »
 
 const app = initializeApp(CONFIG);
 const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 const base = 'etablissements/' + ETAB;
+const col = c => collection(db, base + '/' + c);
+const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign'];
+let screen = 'loading';
+const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const hashKey = s => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return 't' + h.toString(36); };
 
-// iPhone : deux appuis rapides font zoomer Safari. On bloque le 2e appui et on fait le clic nous-mêmes.
+// iPhone : deux appuis rapides font zoomer Safari. On bloque le 2e appui.
 let lastTouchEnd = 0;
 document.addEventListener('touchend', e => {
   const now = Date.now();
-  if (now - lastTouchEnd < 400) {
-    e.preventDefault();
-  }
+  if (now - lastTouchEnd < 400 && !e.target.closest('textarea, input, select')) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
-document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
-const show = id => { ['loading', 'sNames', 'sPin', 'sHome'].forEach(s => $(s).hidden = s !== id); };
 
 /* ---------- Heure de Paris ---------- */
 const TZ = 'Europe/Paris';
@@ -208,6 +325,8 @@ const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'nume
 const hourParis = d => Number(new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(d));
 const hhmm = d => new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d);
 const yesterdayKey = d => dayKey(new Date(d.getTime() - 86400000));
+const serviceDay = d => hourParis(d) < NIGHT_LIMIT_HOUR ? yesterdayKey(d) : dayKey(d);
+const frDate = key => { const [y, m, d] = key.split('-'); return d + '/' + m; };
 function tick() {
   const now = new Date();
   $('clock').textContent = hhmm(now);
@@ -215,20 +334,15 @@ function tick() {
 }
 tick(); setInterval(tick, 10000);
 
-/* ---------- Avatars ---------- */
-function avatar(name, el) {
-  el.textContent = name.charAt(0).toUpperCase();
-  return el;
-}
+function avatar(name, el) { el.textContent = String(name).charAt(0).toUpperCase(); return el; }
 const av = name => avatar(name, Object.assign(document.createElement('div'), { className: 'av' }));
 
 /* ---------- 1. Choix du prénom ---------- */
 let annuaire = [];
 async function showNames() {
   show('sNames');
-  $('namesErr').textContent = '';
   try {
-    const snap = await getDoc(doc(db, base + '/annuaire/equipe'));
+    const snap = await getDoc(ref('annuaire', 'equipe'));
     annuaire = (snap.data() || {}).membres || [];
   } catch (e) {
     $('namesErr').textContent = 'Impossible de charger l\u2019équipe. Vérifie le réseau.';
@@ -260,8 +374,7 @@ function drawDots() {
   $('ok').disabled = pin.length < 4;
 }
 (function buildPad() {
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
-  keys.forEach(k => {
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].forEach(k => {
     const b = document.createElement('button');
     b.className = 'key' + (k === 'del' ? ' txt' : k === 'ok' ? ' go' : '');
     b.textContent = k === 'del' ? 'Effacer' : k === 'ok' ? 'OK' : k;
@@ -304,13 +417,16 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, unsub = null, docs = [];
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [];
+const unsubs = [];
+const isManager = () => me && me.role === 'manager';
+
 onAuthStateChanged(auth, async user => {
-  if (unsub) { unsub(); unsub = null; }
+  unsubs.splice(0).forEach(u => u());
   if (!user) return showNames();
   show('loading');
   try {
-    const snap = await getDoc(doc(db, base + '/membres/' + user.uid));
+    const snap = await getDoc(ref('membres', user.uid));
     const data = snap.data();
     if (!data || !data.actif) { await signOut(auth); $('namesErr').textContent = 'Compte inconnu ou inactif.'; return; }
     me = { uid: user.uid, ...data };
@@ -318,21 +434,38 @@ onAuthStateChanged(auth, async user => {
     show('sNames'); $('namesErr').textContent = 'Connexion impossible pour l\u2019instant. Réessaie.'; return;
   }
   $('hello').innerHTML = 'Bonjour <em></em>'; $('hello').querySelector('em').textContent = me.prenom;
+  $('mgrTools').hidden = !isManager();
   show('sHome');
   listen();
 });
 
 function listen() {
   const now = new Date();
-  const q = query(collection(db, base + '/pointages'), where('date', 'in', [dayKey(now), yesterdayKey(now)]));
-  unsub = onSnapshot(q, { includeMetadataChanges: true }, snap => {
+  unsubs.push(onSnapshot(query(col('pointages'), where('date', 'in', [dayKey(now), yesterdayKey(now)])), { includeMetadataChanges: true }, snap => {
     docs = snap.docs.map(d => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: 'estimate' }) }));
-    render();
-  }, err => { $('homeErr').textContent = 'Lecture impossible : ' + err.code; });
+    refresh();
+  }, err => { $('homeErr').textContent = 'Lecture impossible : ' + err.code; }));
+  unsubs.push(onSnapshot(ref('reglages', 'fermetures'), snap => { reglages = snap.data() || { types: [] }; refresh(); }));
+  // Ma demande de validation en cours (si je ferme)
+  unsubs.push(onSnapshot(query(col('fermetures'), where('uid', '==', me.uid), where('statut', '==', 'demande')), snap => {
+    const prev = myRequest;
+    myRequest = snap.docs.length ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null;
+    if (prev && !myRequest) requestEnded(prev.id);
+    refresh();
+  }));
+  if (isManager()) {
+    unsubs.push(onSnapshot(query(col('fermetures'), where('statut', 'in', ['demande', 'attente'])), snap => {
+      fermetures = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+        .filter(f => f.uid !== me.uid)
+        .sort((a, b) => (a.statut === 'demande' ? 0 : 1) - (b.statut === 'demande' ? 0 : 1) || ((ts(a.envoyeLe) || 0) - (ts(b.envoyeLe) || 0)));
+      refresh();
+    }));
+  }
+  getDocs(query(col('membres'), where('actif', '==', true))).then(s => { membres = s.docs.map(d => ({ uid: d.id, ...d.data() })); }).catch(() => {});
 }
 // Relance l'écoute après minuit (nouvelles dates)
 let listenDay = dayKey(new Date());
-setInterval(() => { const k = dayKey(new Date()); if (k !== listenDay && me) { listenDay = k; if (unsub) unsub(); listen(); } }, 60000);
+setInterval(() => { const k = dayKey(new Date()); if (k !== listenDay && me) { listenDay = k; unsubs.splice(0).forEach(u => u()); listen(); } }, 60000);
 
 const ts = v => v && typeof v.toDate === 'function' ? v.toDate() : null;
 
@@ -341,7 +474,7 @@ function stateOf(uid, now) {
   const today = dayKey(now), yest = yesterdayKey(now);
   const dT = docs.find(d => d.uid === uid && d.date === today) || null;
   const dY = docs.find(d => d.uid === uid && d.date === yest) || null;
-  const tooLong = (since, ) => since && (now - since) > MAX_SERVICE_HOURS * 3600000;
+  const tooLong = since => since && (now - since) > MAX_SERVICE_HOURS * 3600000;
   const openIn = d => {
     if (!d) return null;
     if (d.a2 && !d.d2 && !tooLong(ts(d.a2))) return { doc: d, field: 'd2', since: ts(d.a2) };
@@ -357,18 +490,29 @@ function stateOf(uid, now) {
   }
   return { open, next, today: dT, yest: dY };
 }
+const presentManagers = () => {
+  const now = new Date();
+  const uids = [...new Set(docs.map(d => d.uid))];
+  return uids.filter(u => u !== me.uid && stateOf(u, now).open && (membres.find(m => m.uid === u) || {}).role === 'manager');
+};
 
-function render() {
+function refresh() {
+  if (!me) return;
+  if (screen === 'sHome') renderHome();
+  if (screen === 'sVal') renderVal();
+  if (screen === 'sWait' && !myRequest) { show('sHome'); renderHome(); }
+}
+
+function renderHome() {
   const now = new Date();
   const s = stateOf(me.uid, now);
-  // État et bouton
   $('stateDot').classList.toggle('on', !!s.open);
   $('stateTxt').textContent = s.open ? 'En service depuis ' + hhmm(s.open.since) : 'Pas en service';
   const btn = $('punch');
   if (s.open) {
     btn.className = 'punch out'; $('punchLbl').textContent = 'Pointer mon départ';
     $('punchSub').textContent = 'Arrivée à ' + hhmm(s.open.since);
-    btn.disabled = false;
+    btn.disabled = !!myRequest;
   } else if (s.next) {
     btn.className = 'punch in'; $('punchLbl').textContent = s.next === 'a2' ? 'Pointer mon retour' : 'Pointer mon arrivée';
     $('punchSub').textContent = s.next === 'a2' ? '2e service de la journée' : 'Bon service !';
@@ -378,7 +522,14 @@ function render() {
     $('punchSub').textContent = 'Deux services déjà pointés aujourd\u2019hui';
     btn.disabled = true;
   }
-  // Mes pointages (service de la veille si encore ouvert, puis aujourd'hui)
+  // Bandeaux
+  $('waitBtn').hidden = !myRequest;
+  if (myRequest) $('waitBtn').textContent = 'Fermeture ' + myRequest.type + ' : en attente d\u2019un manager ›';
+  const n = fermetures.length, live = fermetures.filter(f => f.statut === 'demande').length;
+  $('valBtn').hidden = !isManager() || !live;
+  if (live) $('valBtn').textContent = live + (live > 1 ? ' personnes attendent' : ' personne attend') + ' ta validation pour partir ›';
+  $('valCount').textContent = n ? n + ' ›' : '›';
+  // Mes pointages
   const lbl = { a1: 'Arrivée', d1: 'Départ', a2: 'Retour', d2: 'Départ' };
   const mine = $('mine'); mine.innerHTML = '';
   const shown = [s.open && s.open.doc === s.yest ? s.yest : null, s.today].filter(Boolean);
@@ -406,45 +557,313 @@ function render() {
     });
   if (!team.children.length) team.innerHTML = '<div class="row empty">Personne pour l\u2019instant</div>';
 }
-setInterval(() => { if (me && !$('sHome').hidden) render(); }, 30000);
+setInterval(() => { if (screen === 'sHome') renderHome(); }, 30000);
 
 /* ---------- Pointer ---------- */
-$('punch').onclick = async () => {
-  $('homeErr').textContent = '';
-  if (!navigator.onLine) { $('homeErr').textContent = 'Pas de réseau : le pointage doit partir tout de suite pour avoir la bonne heure.'; return; }
+function lastPunch(uid) {
+  return docs.filter(d => d.uid === uid).flatMap(d => ['a1', 'd1', 'a2', 'd2'].map(f => ts(d[f]))).filter(Boolean)
+    .reduce((m, t) => Math.max(m, t.getTime()), 0);
+}
+/** Pointe l'arrivée ou le départ de « moi ». Renvoie le champ écrit. */
+async function punchMe() {
+  if (!navigator.onLine) throw new Error('Pas de réseau : le pointage doit partir tout de suite pour avoir la bonne heure.');
   const now = new Date();
   const s = stateOf(me.uid, now);
-  // anti double appui
-  const last = docs.filter(d => d.uid === me.uid).flatMap(d => ['a1', 'd1', 'a2', 'd2'].map(f => ts(d[f]))).filter(Boolean)
-    .reduce((m, t) => Math.max(m, t.getTime()), 0);
-  if (now - last < ANTI_DOUBLE_MIN * 60000) { $('homeErr').textContent = 'Pointage déjà enregistré il y a moins de ' + ANTI_DOUBLE_MIN + ' minutes.'; return; }
+  if (now - lastPunch(me.uid) < ANTI_DOUBLE_MIN * 60000) throw new Error('Pointage déjà enregistré il y a moins de ' + ANTI_DOUBLE_MIN + ' minutes.');
   let date, field;
   if (s.open) { date = s.open.doc.date; field = s.open.field; }
   else if (s.next) { date = dayKey(now); field = s.next; }
-  else return;
+  else throw new Error('Deux services déjà pointés aujourd\u2019hui.');
+  const data = { uid: me.uid, prenom: me.prenom, date, majLe: serverTimestamp(), source: 'appli-v2' };
+  data[field] = serverTimestamp();
+  await setDoc(ref('pointages', me.uid + '_' + date), data, { merge: true });
+  return field;
+}
+function punchToast(field) {
+  const out = field.startsWith('d');
+  toast(out ? 'Départ enregistré' : (field === 'a2' ? 'Retour enregistré' : 'Arrivée enregistrée'), hhmm(new Date()) + (out ? ' · Bonne soirée !' : ' · Bon service !'), out);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+const errText = e => e.code === 'permission-denied' ? 'Refusé. Vois avec ton responsable.' : (e.message || String(e));
+
+$('punch').onclick = async () => {
+  $('homeErr').textContent = '';
+  const s = stateOf(me.uid, new Date());
+  if (s.open && (reglages.types || []).length) { renderChoice(); return show('sChoice'); }   // départ : fermeture ou pas
   const btn = $('punch'); btn.disabled = true;
-  try {
-    const data = { uid: me.uid, prenom: me.prenom, date, majLe: serverTimestamp(), source: 'appli-v2' };
-    data[field] = serverTimestamp();
-    await setDoc(doc(db, base + '/pointages/' + me.uid + '_' + date), data, { merge: true });
-    const out = field.startsWith('d');
-    toast(out ? 'Départ enregistré' : (field === 'a2' ? 'Retour enregistré' : 'Arrivée enregistrée'), hhmm(new Date()) + (out ? ' · Bonne soirée !' : ' · Bon service !'), out);
-    if (navigator.vibrate) navigator.vibrate(30);
-  } catch (e) {
-    $('homeErr').textContent = e.code === 'permission-denied' ? 'Pointage refusé. Vois avec ton responsable.' : 'Échec du pointage, réessaie (' + (e.code || e.message) + ').';
-  } finally { btn.disabled = false; render(); }
+  try { punchToast(await punchMe()); }
+  catch (e) { $('homeErr').textContent = errText(e); }
+  finally { btn.disabled = false; renderHome(); }
 };
 
-function toast(title, sub, out) {
-  const color = out ? 'var(--out)' : 'var(--in)';
-  const tick = out ? 'var(--out-ink)' : '#fff';
-  const t = $('toast');
-  t.innerHTML = '<div><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="' + color + '"/><path d="M16 28l7 7 15-16" fill="none" stroke="' + tick + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>';
-  t.querySelector('b').textContent = title; t.querySelector('span').textContent = sub;
-  t.hidden = false;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800);
+/* ---------- 4. Fermeture ou pas ---------- */
+function renderChoice() {
+  const box = $('types'); box.innerHTML = '';
+  (reglages.types || []).forEach(t => {
+    const b = document.createElement('button'); b.className = 'row act';
+    b.innerHTML = '<span></span><span class="t">›</span>'; b.firstChild.textContent = 'Fermeture ' + t.type;
+    b.onclick = () => openChecklist(t.type);
+    box.append(b);
+  });
+}
+$('noClose').onclick = async () => {
+  try { punchToast(await punchMe()); show('sHome'); renderHome(); }
+  catch (e) { show('sHome'); renderHome(); $('homeErr').textContent = errText(e); }
+};
+$('choiceBack').onclick = () => { show('sHome'); renderHome(); };
+
+/* ---------- 5. Checklist partagée ---------- */
+let closing = null;   // { type, date, taches, blocs, faites, unsub }
+function openChecklist(type) {
+  const s = stateOf(me.uid, new Date());
+  if (!s.open) return;
+  const t = (reglages.types || []).find(x => x.type === type);
+  if (closing && closing.unsub) closing.unsub();
+  closing = { type, date: s.open.doc.date, taches: t ? t.taches : [], blocs: {}, faites: {}, unsubs: [] };
+  const id = closing.date + '_' + slug(type);
+  closing.unsubs.push(onSnapshot(ref('checklists', id), snap => { closing.faites = (snap.data() || {}).faites || {}; if (screen === 'sCheck') renderChecklist(); }));
+  closing.unsubs.push(onSnapshot(ref('repartitions', id), snap => {
+    closing.blocs = {}; ((snap.data() || {}).blocs || []).forEach(b => { if (b.prenom) closing.blocs[b.bloc] = b.prenom; });
+    if (screen === 'sCheck') renderChecklist();
+  }));
+  $('clTitle').textContent = 'Fermeture ' + type;
+  show('sCheck');
+  renderChecklist();
+}
+function closeChecklist() { if (closing) closing.unsubs.forEach(u => u()); }
+const hasAssignment = () => Object.keys(closing.blocs).length > 0;
+const isMine = t => !hasAssignment() || !closing.blocs[t.rubrique] || closing.blocs[t.rubrique] === me.prenom;
+const doneOf = t => closing.faites[hashKey(t.tache)] || null;
+const notDone = () => closing.taches.filter(t => !doneOf(t) && isMine(t)).map(t => t.tache);
+
+function renderChecklist() {
+  const all = closing.taches;
+  $('clSub').textContent = hasAssignment()
+    ? 'Service du ' + frDate(closing.date) + '. Ton nom est noté sur chaque tâche que tu coches.'
+    : 'Pas de répartition ce soir : coche ce que tu fais, ton nom est noté sur chaque tâche.';
+  const group = list => {
+    let html = '', rub = null;
+    list.forEach(t => {
+      if (t.rubrique !== rub) {
+        rub = t.rubrique;
+        const whoB = hasAssignment() ? (closing.blocs[rub] ? ' · ' + esc(closing.blocs[rub]) : ' · libre') : '';
+        html += '<h3>' + esc(rub) + whoB + '</h3><div class="rows">';
+      }
+      const d = doneOf(t), locked = d && d.uid !== me.uid;
+      let info = '';
+      if (d) info = (d.uid === me.uid ? 'Fait par toi' : 'Fait par ' + esc(d.par)) + (d.a ? ' à ' + esc(d.a) : '');
+      else if (hasAssignment() && closing.blocs[t.rubrique] && closing.blocs[t.rubrique] !== me.prenom) info = 'Prévu pour ' + esc(closing.blocs[t.rubrique]);
+      html += '<button class="task' + (d ? ' done' : '') + (locked ? ' locked' : '') + '" data-k="' + esc(hashKey(t.tache)) + '">' +
+        '<span class="box"></span><span class="tx">' + esc(t.tache) +
+        (info ? '<small>' + info + '</small>' : '') + (t.photo ? '<small class="ph">À vérifier par le manager</small>' : '') + '</span></button>';
+      const nextT = list[list.indexOf(t) + 1];
+      if (!nextT || nextT.rubrique !== rub) html += '</div>';
+    });
+    return html;
+  };
+  let html;
+  if (hasAssignment()) {
+    const mine = all.filter(isMine), others = all.filter(t => !isMine(t));
+    html = '<h2 class="part">Tes tâches</h2>' + (mine.length ? group(mine) : '<p class="sub">Aucun bloc pour toi ce soir.</p>') +
+      (others.length ? '<h2 class="part">Les autres blocs</h2><p class="sub">Tu peux cocher une tâche faite à la place de quelqu\u2019un : c\u2019est ton nom qui sera noté.</p>' + group(others) : '');
+  } else html = group(all);
+  if (!all.length) html = '<p class="sub">Aucune tâche pour cette fermeture.</p>';
+  $('tasks').innerHTML = html;
+  $('tasks').querySelectorAll('.task').forEach(b => b.onclick = () => toggleTask(b.dataset.k));
+  const mineAll = all.filter(isMine), left = notDone().length;
+  $('count').textContent = (mineAll.length - left) + ' / ' + mineAll.length + (hasAssignment() ? ' de tes tâches' : ' tâches') + (left ? ' · ' + left + ' restante' + (left > 1 ? 's' : '') : ' · tout est fait');
+}
+async function toggleTask(k) {
+  const t = closing.taches.find(x => hashKey(x.tache) === k); if (!t) return;
+  const d = doneOf(t);
+  if (d && d.uid !== me.uid) { toast('Déjà cochée', 'par ' + d.par + ' : lui seul peut la décocher', true); return; }
+  const id = closing.date + '_' + slug(closing.type);
+  const val = d ? deleteField() : { tache: t.tache, rubrique: t.rubrique, par: me.prenom, uid: me.uid, a: hhmm(new Date()) };
+  // affichage immédiat, l'écoute en direct confirme
+  if (d) delete closing.faites[k]; else closing.faites[k] = val;
+  renderChecklist();
+  try {
+    await setDoc(ref('checklists', id), { date: closing.date, type: closing.type, majLe: serverTimestamp(), faites: { [k]: val } }, { merge: true });
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+}
+$('clBack').onclick = () => { closeChecklist(); renderChoice(); show('sChoice'); };
+$('finish').onclick = () => { renderFinish(); show('sFinish'); };
+
+/* ---------- 6. Validation ---------- */
+function recapHtml() {
+  const left = notDone(), c = $('comment').value.trim();
+  return '<div class="rt">Fermeture ' + esc(closing.type) + '</div>' +
+    (left.length ? '<p><b>' + left.length + ' tâche' + (left.length > 1 ? 's' : '') + ' non faite' + (left.length > 1 ? 's' : '') + ' :</b></p><ul>' + left.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
+      : '<p>Toutes tes tâches sont cochées.</p>') +
+    (c ? '<p><b>Commentaire :</b> ' + esc(c) + '</p>' : '');
+}
+function renderFinish() {
+  $('recap').innerHTML = recapHtml();
+  $('finErr').textContent = '';
+  const box = $('finBtns'); box.innerHTML = '';
+  const add = (cls, title, sub, fn) => {
+    const b = document.createElement('button'); b.className = cls;
+    b.innerHTML = '<b></b>' + (sub ? '<small></small>' : '');
+    b.querySelector('b').textContent = title; if (sub) b.querySelector('small').textContent = sub;
+    b.onclick = async () => { box.querySelectorAll('button').forEach(x => x.disabled = true); try { await fn(); } catch (e) { $('finErr').textContent = errText(e); box.querySelectorAll('button').forEach(x => x.disabled = false); } };
+    box.append(b);
+  };
+  if (isManager()) {
+    add('punch out slim', 'Enregistrer et partir', 'Fermeture enregistrée à ton nom', () => sendClosing('validee_manager'));
+    return;
+  }
+  const present = presentManagers().map(u => (membres.find(m => m.uid === u) || {}).prenom).filter(Boolean);
+  add('punch out slim', 'Demander la validation', present.length ? present.join(' et ') + ' en service' : 'Le manager valide depuis son téléphone', () => sendClosing('demande'));
+  if (!present.length || PENDING_ALWAYS.includes(closing.type)) {
+    add('ghost', 'Partir, validation plus tard', 'Ton départ est pointé maintenant', () => sendClosing('attente'));
+  }
+}
+async function sendClosing(statut) {
+  const s = stateOf(me.uid, new Date());
+  if (!s.open) throw new Error('Tu n\u2019es plus en service.');
+  const data = {
+    date: closing.date, type: closing.type, uid: me.uid, prenom: me.prenom,
+    nonFaites: notDone(), commentaire: $('comment').value.trim(),
+    statut, envoyeLe: serverTimestamp(), majLe: serverTimestamp()
+  };
+  if (statut === 'validee_manager') { data.manager = me.prenom; data.decideLe = serverTimestamp(); }
+  if (statut === 'demande') {
+    // une seule demande ouverte par personne
+    if (myRequest) await updateDoc(ref('fermetures', myRequest.id), { statut: 'annulee', majLe: serverTimestamp() });
+    await addDoc(col('fermetures'), data);
+    $('comment').value = '';
+    closeChecklist();
+    show('sWait');
+    return;
+  }
+  const field = await punchMe();
+  await addDoc(col('fermetures'), data);
+  $('comment').value = '';
+  closeChecklist();
+  show('sHome'); renderHome();
+  toast(statut === 'attente' ? 'Fermeture envoyée' : 'Fermeture enregistrée', statut === 'attente' ? 'Un manager la validera plus tard' : 'Départ à ' + hhmm(new Date()), true);
+}
+$('finBack').onclick = () => { show('sCheck'); renderChecklist(); };
+
+/* ---------- 7. Attente ---------- */
+async function requestEnded(id) {
+  try {
+    const f = (await getDoc(ref('fermetures', id))).data() || {};
+    if (f.statut === 'validee') { toast('Fermeture validée', 'par ' + f.manager + ' · bonne soirée !', true); if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
+    else if (f.statut === 'refusee') {
+      show('sHome'); renderHome();
+      $('homeErr').textContent = 'Fermeture refusée par ' + f.manager + (f.commentaireManager ? ' : « ' + f.commentaireManager + ' »' : '') + '. Reprends les points et refais une demande.';
+      if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+    }
+  } catch (e) {}
+}
+$('waitBtn').onclick = () => show('sWait');
+$('waitHome').onclick = () => { show('sHome'); renderHome(); };
+$('cancelWait').onclick = async () => {
+  if (!myRequest) return show('sHome');
+  try { await updateDoc(ref('fermetures', myRequest.id), { statut: 'annulee', majLe: serverTimestamp() }); toast('Demande annulée', 'Tu es toujours en service', false); }
+  catch (e) { toast('Erreur', errText(e), true); }
+  show('sHome'); renderHome();
+};
+
+/* ---------- 8. Validation par un manager ---------- */
+$('valBtn').onclick = $('valListBtn').onclick = () => { show('sVal'); renderVal(); };
+$('valBack').onclick = () => { show('sHome'); renderHome(); };
+function renderVal() {
+  const box = $('valList'); box.innerHTML = '';
+  if (!fermetures.length) { box.innerHTML = '<div class="rows"><div class="row empty">Rien à valider</div></div>'; return; }
+  fermetures.forEach(f => {
+    const c = document.createElement('div'); c.className = 'card vcard' + (f.statut === 'demande' ? ' live' : '');
+    const nf = f.nonFaites || [];
+    c.innerHTML = '<div class="vh"><div class="av"></div><div><b></b><small></small></div></div>' +
+      (f.statut === 'demande' ? '<p class="tag">Attend pour partir</p>' : '<p class="tag soft">Déjà parti · à valider après coup</p>') +
+      (nf.length ? '<p><b>' + nf.length + ' non faite' + (nf.length > 1 ? 's' : '') + ' :</b></p><ul>' + nf.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p>Toutes les tâches sont cochées.</p>') +
+      (f.commentaire ? '<p><b>Commentaire :</b> ' + esc(f.commentaire) + '</p>' : '') +
+      '<textarea rows="2" placeholder="Ton commentaire (facultatif, obligatoire pour refuser)"></textarea>' +
+      '<div class="two"><button class="ghost no">Refuser</button><button class="punch in slim yes"><b>Valider</b></button></div><p class="err"></p>';
+    avatar(f.prenom, c.querySelector('.av'));
+    c.querySelector('.vh b').textContent = f.prenom + ' · ' + f.type;
+    c.querySelector('.vh small').textContent = 'Envoyée à ' + (ts(f.envoyeLe) ? hhmm(ts(f.envoyeLe)) : '…') + ' · service du ' + frDate(f.date);
+    const ta = c.querySelector('textarea'), err = c.querySelector('.err');
+    c.querySelector('.yes').onclick = () => decide(f, true, ta.value.trim(), err);
+    c.querySelector('.no').onclick = () => { if (!ta.value.trim()) { err.textContent = 'Écris pourquoi tu refuses.'; ta.focus(); return; } decide(f, false, ta.value.trim(), err); };
+    box.append(c);
+  });
+}
+async function decide(f, ok, comment, err) {
+  err.textContent = '';
+  const live = f.statut === 'demande';
+  try {
+    await runTransaction(db, async tx => {
+      const fr = ref('fermetures', f.id);
+      const cur = (await tx.get(fr)).data();
+      if (!cur || (cur.statut !== 'demande' && cur.statut !== 'attente')) throw new Error('Déjà traitée par un autre manager.');
+      tx.update(fr, {
+        statut: live ? (ok ? 'validee' : 'refusee') : (ok ? 'validee_apres' : 'refusee_apres'),
+        manager: me.prenom, decideLe: serverTimestamp(), commentaireManager: comment, majLe: serverTimestamp()
+      });
+      if (live && ok) {   // départ du fermeur pointé à l'heure de la validation
+        const st = stateOf(f.uid, new Date());
+        if (st.open) {
+          const p = { uid: f.uid, prenom: f.prenom, date: st.open.doc.date, majLe: serverTimestamp(), source: 'validation ' + me.prenom };
+          p[st.open.field] = serverTimestamp();
+          tx.set(ref('pointages', f.uid + '_' + st.open.doc.date), p, { merge: true });
+        }
+      }
+    });
+    toast(ok ? 'Validée' : 'Refusée', f.prenom + ' · ' + f.type + (live && ok ? ' · départ pointé' : ''), !ok);
+  } catch (e) { err.textContent = errText(e); }
 }
 
+/* ---------- 9. Répartition (managers) ---------- */
+let assign = null;
+$('assignBtn').onclick = async () => {
+  const day = serviceDay(new Date());
+  $('assignSub').textContent = 'Service du ' + frDate(day) + '. Choisis qui fait chaque bloc. « Libre » = tout le monde peut le faire.';
+  $('assignErr').textContent = '';
+  if (!membres.length) membres = (await getDocs(query(col('membres'), where('actif', '==', true)))).docs.map(d => ({ uid: d.id, ...d.data() }));
+  const now = new Date();
+  const team = membres.filter(m => m.role !== 'manager');
+  const present = team.filter(m => stateOf(m.uid, now).open).map(m => m.prenom);
+  const others = team.map(m => m.prenom).filter(n => !present.includes(n)).sort();
+  assign = { day, types: [] };
+  for (const t of reglages.types || []) {
+    const cur = (await getDoc(ref('repartitions', day + '_' + slug(t.type)))).data();
+    const map = {}; ((cur || {}).blocs || []).forEach(b => map[b.bloc] = b.prenom);
+    assign.types.push({ type: t.type, blocs: [...new Set(t.taches.map(x => x.rubrique))].map(b => ({ bloc: b, prenom: map[b] || '' })) });
+  }
+  const opts = sel => '<option value="">Libre</option>' +
+    (present.length ? '<optgroup label="En service">' + present.map(n => '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</optgroup>' : '') +
+    '<optgroup label="Pas encore pointés">' + others.map(n => '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</optgroup>';
+  $('assignList').innerHTML = assign.types.map((t, ti) => '<h3>' + esc(t.type) + '</h3><div class="rows">' +
+    t.blocs.map((b, bi) => '<label class="row sel"><span>' + esc(b.bloc) + '</span><select data-t="' + ti + '" data-b="' + bi + '">' + opts(b.prenom) + '</select></label>').join('') + '</div>').join('');
+  $('assignList').querySelectorAll('select').forEach(s => s.onchange = () => { assign.types[s.dataset.t].blocs[s.dataset.b].prenom = s.value; });
+  show('sAssign');
+};
+$('assignSave').onclick = async () => {
+  $('assignErr').textContent = '';
+  try {
+    for (const t of assign.types) {
+      await setDoc(ref('repartitions', assign.day + '_' + slug(t.type)), {
+        date: assign.day, type: t.type, blocs: t.blocs.filter(b => b.prenom), par: me.prenom, majLe: serverTimestamp()
+      });
+    }
+    toast('Répartition enregistrée', 'Service du ' + frDate(assign.day), false);
+    show('sHome'); renderHome();
+  } catch (e) { $('assignErr').textContent = errText(e); }
+};
+$('assignBack').onclick = () => { show('sHome'); renderHome(); };
+
+/* ---------- Divers ---------- */
+function toast(title, sub, dark) {
+  const color = dark ? 'var(--out)' : 'var(--in)';
+  const tickC = dark ? 'var(--out-ink)' : '#fff';
+  const t = $('toast');
+  t.innerHTML = '<div><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="' + color + '"/><path d="M16 28l7 7 15-16" fill="none" stroke="' + tickC + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>';
+  t.querySelector('b').textContent = title; t.querySelector('span').textContent = sub;
+  t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2200);
+}
 $('logout').onclick = async () => { if (confirm('Changer de personne sur ce téléphone ?')) { me = null; await signOut(auth); } };
 </script>
 </body>
