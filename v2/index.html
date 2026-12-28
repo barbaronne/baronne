@@ -292,6 +292,10 @@
   .topback { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:max(10px, calc(50% - 230px + 6px)); z-index:7; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
   .topback svg { width:20px; height:20px; fill:none; stroke:var(--gold-ink); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .topback:active { background:var(--fill); }
+  .vrow { width:100%; background:none; border:0; border-top:1px solid var(--line); font:inherit; color:var(--ink); text-align:left; cursor:pointer; } .vrow:active { background:var(--fill); }
+  .seuil.ok { color:var(--gold-ink); } .seuil.ok input { border-color:var(--line); }
+  .modrow { display:flex; align-items:center; justify-content:space-between; padding:8px 0; font-size:16px; border-top:1px solid var(--line); } .modrow:first-child { border-top:0; }
+  .modcard { margin-bottom:14px; }
 </style>
 </head>
 <body>
@@ -348,6 +352,8 @@
     <div class="widgets">
       <button class="w wide" id="remBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M12 20V5M6.5 10.5L12 5l5.5 5.5"/><path d="M4 20h16"/></svg></span><span class="wl">Remontée de cave</span><span class="wv" id="wRemV"></span><span class="ws" id="wRemS"></span></button>
       <button class="w" id="caveBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M8 20v-6h8v6M8 17h8"/></svg></span><span class="wl">Stock</span><span class="wv" id="wCaveV"></span><span class="ws" id="wCaveS"></span></button>
+      <button class="w" id="verreBtn" hidden><span class="wi"><svg viewBox="0 0 24 24"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v6M8.5 20h7"/></svg></span><span class="wl">Verrerie</span><span class="wv" id="wVerreV"></span><span class="ws" id="wVerreS"></span></button>
+      <button class="w" id="cmdBtn" hidden><span class="wi"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span class="wl">Commandes</span><span class="wv" id="wCmdV"></span><span class="ws" id="wCmdS"></span></button>
       <button class="w" id="perteBtn" hidden><span class="wi"><svg viewBox="0 0 24 24"><path d="M7 3h10l-1.5 8a3.5 3.5 0 0 1-7 0z"/><path d="M12 14.5V20M8.5 20h7M5 5l14 14"/></svg></span><span class="wl">Pertes et casse</span><span class="wv" id="wPerteV"></span><span class="ws" id="wPerteS"></span></button>
     </div>
 
@@ -488,9 +494,44 @@
     <button class="ghost" id="zpNew">Créer un nouveau produit</button>
     <button class="link" id="zpClose">Fermer</button></div></div>
 
+  <!-- 20. Verrerie -->
+  <section id="sVerre" hidden>
+    <h2 class="title">Verrerie</h2>
+    <div class="seg s2" id="vTabs"><button data-v="stock">Stock</button><button data-v="cder">À commander</button></div>
+    <p class="sub" id="vInfo"></p>
+    <div class="invtools" id="vAdmin" hidden><button class="mini" id="vSeuils">Régler tampon et max</button></div>
+    <div id="vList"></div>
+    <button class="link" id="vBack">Retour</button>
+  </section>
+  <div class="sheet" id="vSheet" hidden><div class="sheetin"><div class="rt" id="vFor"></div>
+    <div class="seg s2" id="vSens" style="margin-top:10px"><button data-s="sortie" class="on">Sortie</button><button data-s="entree">Entrée</button></div>
+    <div class="seg s3" id="vRes"><button data-r="Cage" class="on">Cage</button><button data-r="Murat">Local Murat</button><button data-r="Plonge">Local plonge</button></div>
+    <div class="step big" style="justify-content:center;margin:6px 0 4px"><button data-d="-1">−</button><input type="number" id="vQte" value="1" min="0" step="0.5" inputmode="decimal"><button data-d="1">+</button></div>
+    <p class="sub" style="margin:4px 0 0">cartons</p>
+    <div class="two" style="margin-top:10px"><button class="ghost" id="vCancel">Annuler</button><button class="punch in slim" id="vOk"><b>Enregistrer</b></button></div></div></div>
+
+  <!-- 21. Commandes fournisseurs -->
+  <section id="sCmd" hidden>
+    <h2 class="title">Commandes</h2>
+    <button class="punch in slim" id="cmdNew"><b>Nouvelle commande</b></button>
+    <div id="cmdList"></div>
+    <button class="link" id="cmdBack">Retour</button>
+  </section>
+  <section id="sCmdEdit" hidden>
+    <h2 class="title" id="ceTitle">Commande</h2>
+    <div class="card form"><label>Fournisseur</label><input type="text" id="ceFour" placeholder="Nom du fournisseur"></div>
+    <p class="sub" id="ceInfo"></p>
+    <div class="rows" id="ceLines"></div>
+    <button class="ghost" id="ceAdd">+ Ajouter un produit</button>
+    <p class="err" id="ceErr"></p>
+    <div id="ceBtns"></div>
+    <button class="link" id="ceBack">Retour</button>
+  </section>
+
   <!-- 19. Produits (réservé à l'administrateur) -->
   <section id="sProd" hidden>
     <h2 class="title">Produits</h2>
+    <div class="card form modcard"><label>Modules de l'établissement</label><div id="modList"></div></div>
     <div class="card form">
       <label>Nouveau produit</label><input type="text" id="npNom" placeholder="Nom du produit">
       <label>Format</label><input type="text" id="npFormat" placeholder="70 cl, 75 cl, 33 cl…">
@@ -601,7 +642,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 22;
+const APP_VERSION = 23;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -643,7 +684,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd', 'sVerre', 'sCmd', 'sCmdEdit'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); $('topBack').hidden = ['loading', 'sNames', 'sHome'].includes(id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -779,6 +820,7 @@ onAuthStateChanged(auth, async user => {
   show('sHome');
   listen();
   remListen();
+  verreListen();
   setupNotifs();
 });
 
@@ -916,6 +958,8 @@ function renderHome() {
     const today = pertes.filter(p => p.date === dayKey(now)).length;
     setW('wPerte', today ? String(today) : '+', today ? 'déclarée' + (today > 1 ? 's' : '') + ' aujourd’hui' : 'Déclarer une casse');
   }
+  if (modOn('verrerie')) { const vl = (vCat.items || []).filter(vLow).length; setW('wVerre', vl ? vl + ' à cder' : 'OK', vl ? 'sous le stock tampon' : 'Sorties et entrées', vl > 0 && isManager()); }
+  if (modOn('commandes') && isManager()) setW('wCmd', 'Commandes', 'Fournisseurs');
   setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
@@ -1745,7 +1789,7 @@ function remListen() {
   remUnsubs.push(onSnapshot(ref('reglages', 'produitsMasques'), s => { prodMasques = (s.data() || {}).keys || []; refreshRem(); }));
   remUnsubs.push(onSnapshot(ref('reglages', 'produitsZones'), s => { prodZones = (s.data() || {}).zones || {}; refreshRem(); }));
   remUnsubs.push(onSnapshot(ref('stock', 'niveaux'), s => { niveaux = s.data() || {}; refreshRem(); }));
-  remUnsubs.push(onSnapshot(doc(db, base), s => { etab = s.data() || {}; $('perteBtn').hidden = !((etab.modules || {}).pertes); }));
+  remUnsubs.push(onSnapshot(doc(db, base), s => { etab = s.data() || {}; applyModules(); }));
   remUnsubs.push(onSnapshot(query(col('pertes'), where('date', '>=', addDays(dayKey(new Date()), -7))), snap => { pertes = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (screen === 'sPerte') renderPertes(); if (screen === 'sHome') renderHome(); }));
   remUnsubs.push(onSnapshot(query(col('remontees'), where('statut', '==', 'ouverte')), s => {
     remOpen = {}; s.docs.forEach(d => { remOpen[d.data().zone] = { id: d.id, ...d.data() }; }); refreshRem();
@@ -1929,8 +1973,188 @@ $('zpClose').onclick = () => { $('zpSheet').hidden = true; };
 $('zpSheet').onclick = e => { if (e.target.id === 'zpSheet') $('zpSheet').hidden = true; };
 $('zpNew').onclick = () => { $('zpSheet').hidden = true; npZones = [zpZone]; $('npNom').value = $('zpSearch').value; show('sProd'); renderProd(); };
 
+/* ---------- Modules (activés par établissement) ---------- */
+const MODULES = [['verrerie', 'Verrerie'], ['commandes', 'Commandes fournisseurs'], ['pertes', 'Pertes et casse']];
+const modOn = m => { const v = (etab.modules || {})[m]; return v === undefined ? true : !!v; };   // activé par défaut, sauf réglage contraire
+function applyModules() {
+  $('perteBtn').hidden = !modOn('pertes'); $('cmdBtn').hidden = !modOn('commandes') || !isManager(); $('verreBtn').hidden = !modOn('verrerie');
+  if (screen === 'sProd') renderModules();
+}
+function renderModules() {
+  const box = $('modList'); box.innerHTML = '';
+  MODULES.forEach(([k, lbl]) => {
+    const r = document.createElement('div'); r.className = 'modrow';
+    r.innerHTML = '<span></span><button class="zc"></button>';
+    r.querySelector('span').textContent = lbl;
+    const b = r.querySelector('button'); b.textContent = modOn(k) ? 'Activé' : 'Désactivé'; b.classList.toggle('on', modOn(k));
+    b.onclick = () => updateDoc(doc(db, base), { ['modules.' + k]: !modOn(k) }).catch(e => toast('Refusé', errText(e), true));
+    box.append(r);
+  });
+}
+
+/* ---------- 20. Verrerie (cartons par réserve, tampon et max) ---------- */
+const RES = ['Cage', 'Murat', 'Plonge'], RESL = { Cage: 'Cage', Murat: 'Local Murat', Plonge: 'Local plonge' };
+let vCat = { items: [] }, vNiv = {}, vSeuils = { tampon: {}, max: {} }, vView = 'stock', vEdit = false, vUnsubs = [], vTarget = null, vSens = 'sortie', vRes = 'Cage';
+function verreListen() {
+  if (vUnsubs.length) return;
+  vUnsubs.push(onSnapshot(ref('reglages', 'verrerie'), s => { vCat = s.data() || { items: [] }; refreshV(); }));
+  vUnsubs.push(onSnapshot(ref('verrerie', 'niveaux'), s => { vNiv = s.data() || {}; refreshV(); }));
+  vUnsubs.push(onSnapshot(ref('reglages', 'verrerieSeuils'), s => { vSeuils = s.data() || { tampon: {}, max: {} }; refreshV(); }));
+}
+function refreshV() { if (screen === 'sVerre') renderVerre(); else if (screen === 'sHome') renderHome(); }
+const vLvl = (z, k) => { const v = (vNiv[z] || {})[k]; return typeof v === 'number' ? v : 0; };
+const vTot = k => RES.reduce((t, z) => t + vLvl(z, k), 0);
+const vTampon = k => Number((vSeuils.tampon || {})[k] || 0), vMax = k => Number((vSeuils.max || {})[k] || 0);
+const vLow = it => vTampon(it.key) > 0 && vTot(it.key) <= vTampon(it.key);
+const vACder = it => Math.max(0, (vMax(it.key) || vTampon(it.key)) - vTot(it.key));
+const fmt1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+$('verreBtn').onclick = () => { verreListen(); vEdit = false; show('sVerre'); renderVerre(); };
+$('vBack').onclick = () => { show('sHome'); renderHome(); };
+$('vTabs').querySelectorAll('button').forEach(b => b.onclick = () => { vView = b.dataset.v; renderVerre(); });
+$('vSeuils').onclick = () => { vEdit = !vEdit; renderVerre(); };
+function renderVerre() {
+  $('vTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === vView));
+  $('vAdmin').hidden = !isAdmin() || vView !== 'stock'; $('vSeuils').textContent = vEdit ? 'Terminer le réglage' : 'Régler tampon et max';
+  const items = vCat.items || [], box = $('vList'); box.innerHTML = '';
+  if (vView === 'cder') {
+    const low = items.filter(vLow);
+    $('vInfo').textContent = low.length ? low.length + ' référence' + (low.length > 1 ? 's' : '') + ' sous le stock tampon. Quantité pour revenir au stock max.' : 'Rien à commander.';
+    const rows = document.createElement('div'); rows.className = 'rows';
+    low.forEach(it => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span class="nm"></span><span class="t warn"></span>'; r.querySelector('.nm').textContent = it.nom + ' · ' + fmt1(vTot(it.key)) + ' carton(s)'; r.querySelector('.t').textContent = 'commander ' + fmt1(vACder(it)); rows.append(r); });
+    if (low.length) box.append(rows);
+    return;
+  }
+  $('vInfo').textContent = vEdit ? 'Stock tampon (alerte) et stock max (quantité à recommander), en cartons. Toi seul.' : 'Touche une référence pour noter une sortie ou une entrée de cartons.';
+  [...new Set(items.map(x => x.cat))].forEach(cat => {
+    const list = items.filter(x => x.cat === cat), nl = list.filter(vLow).length;
+    accordion(box, 'verre|' + cat, cat, nl ? nl + ' à commander' : fmt1(list.reduce((t, it) => t + vTot(it.key), 0)) + ' cartons', nl ? 'warn' : '', body => list.forEach(it => {
+      const r = document.createElement(vEdit ? 'div' : 'button'); r.className = 'irow' + (vLow(it) ? ' low' : '') + (vEdit ? '' : ' vrow');
+      r.innerHTML = '<div class="in"><b></b><small></small></div>' + (vEdit ? '<label class="seuil">Tampon<input class="tp" type="number" inputmode="decimal" min="0" step="any"></label><label class="seuil ok">Max<input class="mx" type="number" inputmode="decimal" min="0" step="any"></label>' : '<div class="tnum"></div>');
+      r.querySelector('b').textContent = it.nom;
+      r.querySelector('small').textContent = RES.map(z => RESL[z] + ' ' + fmt1(vLvl(z, it.key))).join(' · ') + ' · ' + it.unites + '/carton';
+      if (vEdit) {
+        const tp = r.querySelector('.tp'), mx = r.querySelector('.mx'); tp.value = vTampon(it.key) || ''; mx.value = vMax(it.key) || '';
+        const sv = (f, v) => setDoc(ref('reglages', 'verrerieSeuils'), { [f]: { [it.key]: v === '' ? deleteField() : Number(v) } }, { merge: true }).then(ping).catch(e => toast('Refusé', errText(e), true));
+        tp.onchange = () => sv('tampon', tp.value); mx.onchange = () => sv('max', mx.value);
+      } else {
+        r.querySelector('.tnum').textContent = fmt1(vTot(it.key));
+        r.onclick = () => openVMove(it);
+      }
+      body.append(r);
+    }));
+  });
+}
+function openVMove(it) { vTarget = it; $('vFor').textContent = it.nom + ' · ' + fmt1(vTot(it.key)) + ' carton(s) en tout'; $('vQte').value = 1; $('vSheet').hidden = false; }
+$('vSens').querySelectorAll('button').forEach(b => b.onclick = () => { vSens = b.dataset.s; $('vSens').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+$('vRes').querySelectorAll('button').forEach(b => b.onclick = () => { vRes = b.dataset.r; $('vRes').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('#vSheet .step button').forEach(b => b.onclick = () => { $('vQte').value = Math.max(0, (Number($('vQte').value) || 0) + Number(b.dataset.d)); });
+$('vCancel').onclick = () => { $('vSheet').hidden = true; };
+$('vSheet').onclick = e => { if (e.target.id === 'vSheet') $('vSheet').hidden = true; };
+$('vOk').onclick = async () => {
+  const q = Number($('vQte').value); if (!q || !vTarget) return;
+  if (vSens === 'sortie' && vLvl(vRes, vTarget.key) < q && !confirm('Il n\u2019y a que ' + fmt1(vLvl(vRes, vTarget.key)) + ' carton(s) au ' + RESL[vRes] + '. Enregistrer quand même ?')) return;
+  try {
+    await setDoc(ref('verrerie', 'niveaux'), { [vRes]: { [vTarget.key]: increment(vSens === 'sortie' ? -q : q) }, majLe: serverTimestamp() }, { merge: true });
+    await addDoc(col('mouvementsVerre'), { key: vTarget.key, nom: vTarget.nom, reserve: vRes, sens: vSens, qte: q, par: me.prenom, date: dayKey(new Date()), le: serverTimestamp() });
+    $('vSheet').hidden = true; ping();
+    toast(vSens === 'sortie' ? 'Sortie notée' : 'Entrée notée', q + ' carton(s) · ' + vTarget.nom + ' · ' + RESL[vRes], false);
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+};
+
+/* ---------- 21. Commandes fournisseurs ---------- */
+let cmds = [], cmdUnsub = null, ceDoc = null;
+const CST = { brouillon: 'Brouillon', envoyee: 'Envoyée', recue: 'Reçue' };
+$('cmdBtn').onclick = () => {
+  remListen(); verreListen();
+  if (!cmdUnsub) cmdUnsub = onSnapshot(query(col('commandes'), where('creeLe', '>=', new Date(Date.now() - 60 * 86400000))), snap => { cmds = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (screen === 'sCmd') renderCmds(); });
+  show('sCmd'); renderCmds();
+};
+$('cmdBack').onclick = () => { show('sHome'); renderHome(); };
+function renderCmds() {
+  const box = $('cmdList'); box.innerHTML = '';
+  ['brouillon', 'envoyee', 'recue'].forEach(st => {
+    const l = cmds.filter(c => c.statut === st).sort((a, b) => (ts(b.creeLe) || 0) - (ts(a.creeLe) || 0)); if (!l.length) return;
+    const h = document.createElement('h3'); h.textContent = CST[st]; box.append(h);
+    const rows = document.createElement('div'); rows.className = 'rows';
+    l.forEach(c => { const b = document.createElement('button'); b.className = 'row act'; b.innerHTML = '<span class="nm"></span><span class="t"></span>'; b.querySelector('.nm').textContent = (c.fournisseur || 'Sans fournisseur') + ' · ' + (c.lignes || []).length + ' ligne(s)'; b.querySelector('.t').textContent = ts(c.creeLe) ? frDate(dayKey(ts(c.creeLe))) : ''; b.onclick = () => openCmd(c); rows.append(b); });
+    box.append(rows);
+  });
+  if (!box.children.length) box.innerHTML = '<div class="rows"><div class="row empty">Aucune commande</div></div>';
+}
+$('cmdNew').onclick = () => {
+  // Pré-remplie avec ce qui est sous le seuil (produits) et sous le tampon (verrerie)
+  const lignes = [];
+  lowList().forEach(({ it, z }) => { if (!lignes.some(l => l.key === it.key)) lignes.push({ key: it.key, nom: it.nom + (it.format ? ' · ' + it.format : ''), qte: Math.max(1, seuilOf(z, it.key) * 2 - (lvl(z, it.key) || 0)), type: 'produit' }); });
+  (vCat.items || []).filter(vLow).forEach(it => lignes.push({ key: it.key, nom: it.nom + ' (cartons)', qte: vACder(it), type: 'verre' }));
+  openCmd({ id: null, fournisseur: '', statut: 'brouillon', lignes });
+};
+function openCmd(c) { ceDoc = JSON.parse(JSON.stringify(c)); $('ceFour').value = ceDoc.fournisseur || ''; $('ceErr').textContent = ''; show('sCmdEdit'); renderCmdEdit(); }
+$('ceBack').onclick = () => { show('sCmd'); renderCmds(); };
+function renderCmdEdit() {
+  const st = ceDoc.statut, recep = st === 'envoyee';
+  $('ceTitle').textContent = 'Commande · ' + CST[st];
+  $('ceFour').disabled = st !== 'brouillon';
+  $('ceInfo').textContent = st === 'brouillon' ? 'Ajuste les quantités, puis enregistre ou marque la commande envoyée.' : recep ? 'À la livraison, note les quantités reçues : le stock se met à jour.' : 'Commande reçue' + (ceDoc.recuPar ? ' par ' + ceDoc.recuPar : '') + '.';
+  const box = $('ceLines'); box.innerHTML = '';
+  (ceDoc.lignes || []).forEach((l, i) => {
+    const r = document.createElement('div'); r.className = 'irow';
+    r.innerHTML = '<div class="in"><b></b><small></small></div>' + (st === 'recue' ? '<div class="tnum"></div>' : '<div class="step"><button data-d="-1">−</button><input type="number" inputmode="decimal" min="0" step="any"><button data-d="1">+</button></div>') + (st === 'brouillon' ? '<button class="rmz">×</button>' : '');
+    r.querySelector('b').textContent = l.nom;
+    r.querySelector('small').textContent = recep ? 'commandé : ' + l.qte : st === 'recue' ? 'reçu ' + (l.recu ?? l.qte) + ' / ' + l.qte : 'quantité';
+    if (st === 'recue') r.querySelector('.tnum').textContent = l.recu ?? l.qte;
+    else {
+      const inp = r.querySelector('input'); inp.value = recep ? (l.recu ?? l.qte) : l.qte;
+      const set = v => { if (recep) l.recu = v; else l.qte = v; };
+      inp.oninput = () => set(Math.max(0, Number(inp.value) || 0));
+      r.querySelectorAll('.step button').forEach(b => b.onclick = () => { const n = Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.d)); inp.value = n; set(n); });
+    }
+    const x = r.querySelector('.rmz'); if (x) x.onclick = () => { ceDoc.lignes.splice(i, 1); renderCmdEdit(); };
+    box.append(r);
+  });
+  if (!box.children.length) box.innerHTML = '<div class="row empty">Aucune ligne. Ajoute des produits.</div>';
+  $('ceAdd').hidden = st !== 'brouillon';
+  const btns = $('ceBtns'); btns.innerHTML = '';
+  const mk = (cls, lbl, fn) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = '<b></b>'; b.querySelector('b').textContent = lbl; b.onclick = fn; btns.append(b); };
+  if (st === 'brouillon') { mk('ghost', 'Enregistrer le brouillon', () => saveCmd('brouillon')); mk('punch in slim', 'Marquer envoyée', () => saveCmd('envoyee')); }
+  if (recep) mk('punch in slim', 'Valider la réception', receiveCmd);
+  if (st !== 'recue') mk('ghost', 'Copier la commande', () => { const t = (ceDoc.fournisseur ? 'Commande ' + ceDoc.fournisseur + '\n' : '') + ceDoc.lignes.map(l => '- ' + l.qte + ' × ' + l.nom).join('\n'); (navigator.share ? navigator.share({ text: t }) : navigator.clipboard.writeText(t).then(() => toast('Copié', 'Colle-la dans ton message au fournisseur', false))).catch(() => {}); });
+}
+$('ceAdd').onclick = () => {
+  const nom = prompt('Produit à ajouter (nom ou début du nom) :'); if (!nom) return;
+  const q = nom.toLowerCase(), it = catalogue().find(x => x.nom.toLowerCase().includes(q)) || (vCat.items || []).find(x => x.nom.toLowerCase().includes(q));
+  ceDoc.lignes.push(it ? { key: it.key, nom: it.nom + (it.format ? ' · ' + it.format : it.unites ? ' (cartons)' : ''), qte: 1, type: it.unites ? 'verre' : 'produit' } : { key: '', nom, qte: 1, type: 'libre' });
+  renderCmdEdit();
+};
+async function saveCmd(statut) {
+  ceDoc.fournisseur = $('ceFour').value.trim();
+  if (!ceDoc.lignes.length) return $('ceErr').textContent = 'La commande est vide.';
+  const data = { fournisseur: ceDoc.fournisseur, lignes: ceDoc.lignes, statut, par: me.prenom, majLe: serverTimestamp() };
+  try {
+    if (ceDoc.id) await updateDoc(ref('commandes', ceDoc.id), Object.assign(data, statut === 'envoyee' ? { envoyeeLe: serverTimestamp() } : {}));
+    else { const d = await addDoc(col('commandes'), Object.assign(data, { creeLe: serverTimestamp() }, statut === 'envoyee' ? { envoyeeLe: serverTimestamp() } : {})); ceDoc.id = d.id; }
+    toast(statut === 'envoyee' ? 'Commande envoyée' : 'Brouillon enregistré', ceDoc.fournisseur || '', false);
+    show('sCmd'); renderCmds();
+  } catch (e) { $('ceErr').textContent = errText(e); }
+}
+/** Réception : produits → cave (ou leur première zone), verrerie → cage. */
+async function receiveCmd() {
+  try {
+    const stock = {}, verre = {};
+    ceDoc.lignes.forEach(l => {
+      const q = Number(l.recu ?? l.qte) || 0; if (!q || !l.key) return;
+      if (l.type === 'verre') verre[l.key] = increment(q);
+      else { const it = catalogue().find(x => x.key === l.key); const z = it && inZone('Cave', it) ? 'Cave' : ((it && it.zones && it.zones[0]) || 'Cave'); (stock[z] = stock[z] || {})[l.key] = increment(q); }
+    });
+    if (Object.keys(stock).length) await setDoc(ref('stock', 'niveaux'), Object.assign({ majLe: serverTimestamp() }, stock), { merge: true });
+    if (Object.keys(verre).length) await setDoc(ref('verrerie', 'niveaux'), { Cage: verre, majLe: serverTimestamp() }, { merge: true });
+    await updateDoc(ref('commandes', ceDoc.id), { lignes: ceDoc.lignes, statut: 'recue', recuPar: me.prenom, recueLe: serverTimestamp(), majLe: serverTimestamp() });
+    toast('Commande reçue', 'Le stock est mis à jour', false);
+    show('sCmd'); renderCmds();
+  } catch (e) { $('ceErr').textContent = errText(e); }
+}
+
 /* ---------- 19. Produits (administrateur) ---------- */
-$('prodBtn').onclick = () => { show('sProd'); renderProd(); };
+$('prodBtn').onclick = () => { show('sProd'); renderProd(); renderModules(); };
 $('prodBack').onclick = () => { show('sCave'); renderCave(); };
 $('npCat').onchange = () => { $('npCatNew').hidden = $('npCat').value !== '__new'; };
 const ZSHORT = { Bar: 'Bar', Office: 'Office', Cage: 'Cage', Cave: 'Cave' };
