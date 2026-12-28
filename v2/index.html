@@ -618,7 +618,7 @@ function openChecklist(type) {
   const s = stateOf(me.uid, new Date());
   if (!s.open) return;
   const t = (reglages.types || []).find(x => x.type === type);
-  if (closing && closing.unsub) closing.unsub();
+  if (closing) closeChecklist();
   closing = { type, date: s.open.doc.date, taches: t ? t.taches : [], blocs: {}, faites: {}, unsubs: [] };
   const id = closing.date + '_' + slug(type);
   closing.unsubs.push(onSnapshot(ref('checklists', id), snap => { closing.faites = (snap.data() || {}).faites || {}; if (screen === 'sCheck') renderChecklist(); }));
