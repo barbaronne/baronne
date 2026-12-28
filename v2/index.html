@@ -157,6 +157,10 @@
   .vcard textarea { margin-top:10px; }
   .two { display:grid; grid-template-columns:1fr 1.4fr; gap:10px; align-items:stretch; }
   .two .ghost, .two .punch { margin-top:10px; }
+  .row.zone { min-height:58px; } .row .zn { font-size:19px; }
+  .mini { margin-left:auto; padding:9px 16px 8px; border:1px solid var(--gold); border-radius:3px; background:transparent; color:var(--gold-ink); font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
+  .mini:active { background:var(--gold); color:#fff; }
+  .t.warn { color:var(--gold-ink); font-weight:600; }
 </style>
 </head>
 <body>
@@ -182,7 +186,7 @@
     <div class="dots" id="dots"></div>
     <div class="pad" id="pad"></div>
     <p class="err" id="pinErr"></p>
-    <p class="foot" style="margin-top:6px">Version 7</p>
+    <p class="foot" style="margin-top:6px" id="verTxt"></p>
     <button class="link" id="pinBack">Ce n'est pas moi</button>
   </section>
 
@@ -196,6 +200,13 @@
 
     <button class="punch in" id="punch"><b id="punchLbl">Pointer mon arrivée</b><small id="punchSub"></small></button>
     <p class="err" id="homeErr"></p>
+
+    <button class="alert soft" id="notifBtn" hidden>Activer les notifications ›</button>
+
+    <h3>Aujourd'hui</h3>
+    <div class="rows">
+      <button class="row act" id="dlcBtn"><span>Contrôle DLC</span><span class="t" id="dlcTxt">›</span></button>
+    </div>
 
     <div id="mgrTools" hidden>
       <h3>Manager</h3>
@@ -262,6 +273,15 @@
     <button class="link" id="valBack">Retour</button>
   </section>
 
+  <!-- 10. Contrôle DLC -->
+  <section id="sDlc" hidden>
+    <h2 class="title">Contrôle DLC</h2>
+    <p class="sub" id="dlcSub">Vérifie les DLC de chaque zone, puis appuie sur « Contrôlé ».</p>
+    <div class="rows" id="dlcZones"></div>
+    <div id="dlcDepart" hidden><button class="punch out slim" id="dlcContinue"><b id="dlcContinueLbl">Continuer mon départ</b></button></div>
+    <button class="link" id="dlcBack">Retour</button>
+  </section>
+
   <!-- 9. Répartition (managers) -->
   <section id="sAssign" hidden>
     <h2 class="title">Répartition</h2>
@@ -276,9 +296,29 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const APP_VERSION = 8;
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
+const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
+const DLC_ZONES = ['Cage', 'Office', 'Bar'];
+
+// Mise à jour automatique : si une version plus récente est en ligne, on recharge.
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const v = (await r.json()).version;
+    if (v > APP_VERSION && sessionStorage.getItem('upd') !== String(v)) {
+      sessionStorage.setItem('upd', String(v));
+      location.replace('./?v=' + v);
+    }
+  } catch (e) {}
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 const CONFIG = {
   apiKey: 'AIzaSyC_Fj5vEAbEol-yU5WlxwzSf0EqTUmcN2A',
@@ -303,7 +343,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -333,6 +373,7 @@ function tick() {
   $('date').textContent = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
 }
 tick(); setInterval(tick, 10000);
+$('verTxt').textContent = 'Version ' + APP_VERSION;
 
 function avatar(name, el) { el.textContent = String(name).charAt(0).toUpperCase(); return el; }
 const av = name => avatar(name, Object.assign(document.createElement('div'), { className: 'av' }));
@@ -417,7 +458,7 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [];
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {};
 const unsubs = [];
 const isManager = () => me && me.role === 'manager';
 
@@ -437,6 +478,7 @@ onAuthStateChanged(auth, async user => {
   $('mgrTools').hidden = !isManager();
   show('sHome');
   listen();
+  setupNotifs();
 });
 
 function listen() {
@@ -445,7 +487,9 @@ function listen() {
     docs = snap.docs.map(d => ({ id: d.id, pending: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: 'estimate' }) }));
     refresh();
   }, err => { $('homeErr').textContent = 'Lecture impossible : ' + err.code; }));
-  unsubs.push(onSnapshot(ref('reglages', 'fermetures'), snap => { reglages = snap.data() || { types: [] }; refresh(); }));
+  unsubs.push(onSnapshot(ref('reglages', 'fermetures'), snap => { reglages = snap.data() || { types: [] }; refresh(); },
+    err => { $('homeErr').textContent = 'Checklists illisibles : ' + err.code; }));
+  unsubs.push(onSnapshot(ref('dlc', serviceDay(now)), snap => { dlc = (snap.data() || {}).zones || {}; refresh(); if (screen === 'sDlc') renderDlc(); }));
   // Ma demande de validation en cours (si je ferme)
   unsubs.push(onSnapshot(query(col('fermetures'), where('uid', '==', me.uid), where('statut', '==', 'demande')), snap => {
     const prev = myRequest;
@@ -522,6 +566,9 @@ function renderHome() {
     $('punchSub').textContent = 'Deux services déjà pointés aujourd\u2019hui';
     btn.disabled = true;
   }
+  const todo = dlcTodo();
+  $('dlcTxt').textContent = todo.length ? todo.length + ' zone' + (todo.length > 1 ? 's' : '') + ' à contrôler ›' : 'Tout est contrôlé ✓';
+  $('dlcTxt').classList.toggle('warn', todo.length > 0);
   // Bandeaux
   $('waitBtn').hidden = !myRequest;
   if (myRequest) $('waitBtn').textContent = 'Fermeture ' + myRequest.type + ' : en attente d\u2019un manager ›';
@@ -586,10 +633,18 @@ function punchToast(field) {
 }
 const errText = e => e.code === 'permission-denied' ? 'Refusé. Vois avec ton responsable.' : (e.message || String(e));
 
+let dlcDepartOk = false;
 $('punch').onclick = async () => {
   $('homeErr').textContent = '';
   const s = stateOf(me.uid, new Date());
-  if (s.open && (reglages.types || []).length) { renderChoice(); return show('sChoice'); }   // départ : fermeture ou pas
+  if (s.open) {
+    if (dlcTodo().length && !dlcDepartOk) return openDlc(true);   // rappel DLC avant de partir
+    dlcDepartOk = false;
+    if (!(reglages.types || []).length) {
+      try { reglages = (await getDoc(ref('reglages', 'fermetures'))).data() || { types: [] }; } catch (e) {}
+    }
+    if ((reglages.types || []).length) { renderChoice(); return show('sChoice'); }   // départ : fermeture ou pas
+  }
   const btn = $('punch'); btn.disabled = true;
   try { punchToast(await punchMe()); }
   catch (e) { $('homeErr').textContent = errText(e); }
@@ -718,6 +773,10 @@ function renderFinish() {
     add('ghost', 'Partir, validation plus tard', 'Ton départ est pointé maintenant', () => sendClosing('attente'));
   }
 }
+/** Prévient Apps Script qu'il y a du nouveau (il envoie les notifications). */
+function ping() {
+  try { fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ fn: 'notifierV2' }) }); } catch (e) {}
+}
 async function sendClosing(statut) {
   const s = stateOf(me.uid, new Date());
   if (!s.open) throw new Error('Tu n\u2019es plus en service.');
@@ -731,6 +790,7 @@ async function sendClosing(statut) {
     // une seule demande ouverte par personne
     if (myRequest) await updateDoc(ref('fermetures', myRequest.id), { statut: 'annulee', majLe: serverTimestamp() });
     await addDoc(col('fermetures'), data);
+    ping();
     $('comment').value = '';
     closeChecklist();
     show('sWait');
@@ -738,6 +798,7 @@ async function sendClosing(statut) {
   }
   const field = await punchMe();
   await addDoc(col('fermetures'), data);
+  ping();
   $('comment').value = '';
   closeChecklist();
   show('sHome'); renderHome();
@@ -811,6 +872,7 @@ async function decide(f, ok, comment, err) {
         }
       }
     });
+    ping();
     toast(ok ? 'Validée' : 'Refusée', f.prenom + ' · ' + f.type + (live && ok ? ' · départ pointé' : ''), !ok);
   } catch (e) { err.textContent = errText(e); }
 }
@@ -848,11 +910,82 @@ $('assignSave').onclick = async () => {
         date: assign.day, type: t.type, blocs: t.blocs.filter(b => b.prenom), par: me.prenom, majLe: serverTimestamp()
       });
     }
-    toast('Répartition enregistrée', 'Service du ' + frDate(assign.day), false);
+    ping();
+    toast('Répartition enregistrée', 'Chacun reçoit ses tâches en notification', false);
     show('sHome'); renderHome();
   } catch (e) { $('assignErr').textContent = errText(e); }
 };
 $('assignBack').onclick = () => { show('sHome'); renderHome(); };
+
+/* ---------- 10. Contrôle DLC ---------- */
+const zones = () => reglages.dlcZones || DLC_ZONES;
+const dlcTodo = () => zones().filter(z => !dlc[z]);
+function openDlc(depart) {
+  $('dlcDepart').hidden = !depart;
+  $('dlcSub').textContent = depart
+    ? 'Avant de partir : ' + dlcTodo().length + ' zone(s) pas encore contrôlée(s) aujourd’hui.'
+    : 'Vérifie les DLC de chaque zone, puis appuie sur « Contrôlé ».';
+  show('sDlc'); renderDlc();
+}
+function renderDlc() {
+  const box = $('dlcZones'); box.innerHTML = '';
+  zones().forEach(z => {
+    const d = dlc[z];
+    const r = document.createElement('div'); r.className = 'row zone';
+    r.innerHTML = '<span class="zn"></span>';
+    r.firstChild.textContent = z;
+    if (d) {
+      const t = document.createElement('span'); t.className = 't'; t.textContent = '✓ ' + d.par + ' à ' + d.a; r.append(t);
+    } else {
+      const b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Contrôlé';
+      b.onclick = () => markZone(z, b); r.append(b);
+    }
+    box.append(r);
+  });
+  $('dlcContinueLbl').textContent = dlcTodo().length ? 'Partir quand même' : 'Continuer mon départ';
+}
+async function markZone(z, b) {
+  b.disabled = true;
+  const val = { par: me.prenom, uid: me.uid, a: hhmm(new Date()) };
+  dlc[z] = val; renderDlc();
+  try {
+    await setDoc(ref('dlc', serviceDay(new Date())), { date: serviceDay(new Date()), majLe: serverTimestamp(), zones: { [z]: val } }, { merge: true });
+    if (navigator.vibrate) navigator.vibrate(20);
+  } catch (e) { delete dlc[z]; renderDlc(); toast('Pas enregistré', errText(e), true); }
+}
+$('dlcBtn').onclick = () => openDlc(false);
+$('dlcBack').onclick = () => { show('sHome'); renderHome(); };
+$('dlcContinue').onclick = () => { dlcDepartOk = true; show('sHome'); renderHome(); $('punch').click(); };
+
+/* ---------- Notifications ---------- */
+let swReg = null;
+async function setupNotifs() {
+  const ok = 'serviceWorker' in navigator && 'Notification' in window && await isSupported().catch(() => false);
+  if (!ok) { $('notifBtn').hidden = true; return; }
+  try { swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js', { scope: './' }); } catch (e) { return; }
+  const messaging = getMessaging(app);
+  onMessage(messaging, p => { const n = p.notification || p.data || {}; toast(n.title || 'Baronne', n.body || '', false); });
+  if (Notification.permission === 'granted') saveToken().catch(() => {});
+  $('notifBtn').hidden = Notification.permission === 'granted';
+}
+async function saveToken() {
+  const messaging = getMessaging(app);
+  await navigator.serviceWorker.ready;
+  const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
+  if (!token) throw new Error('Pas de jeton');
+  await setDoc(ref('membres/' + me.uid + '/appareils', hashKey(token)), {
+    token, prenom: me.prenom, appareil: navigator.userAgent.slice(0, 120), majLe: serverTimestamp()
+  });
+}
+$('notifBtn').onclick = async () => {
+  const iOS = /iPhone|iPad/.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (iOS && !standalone) { toast('Ajoute d’abord l’appli', 'Partager › « Sur l’écran d’accueil », puis ouvre-la depuis l’icône', true); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('Notifications refusées', 'Tu peux les autoriser dans les réglages du téléphone', true); return; }
+  try { await saveToken(); $('notifBtn').hidden = true; toast('Notifications activées', 'Tu seras prévenu ici', false); }
+  catch (e) { toast('Échec', errText(e), true); }
+};
 
 /* ---------- Divers ---------- */
 function toast(title, sub, dark) {
