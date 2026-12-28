@@ -194,7 +194,7 @@
   .prow .pn b { display:block; font-weight:400; font-size:18px; } .prow .pn small { color:var(--muted); font-size:13px; font-style:italic; }
   .seg.s3 { grid-template-columns:repeat(3, 1fr); margin:0; }
   /* Planning */
-  .weeknav { display:flex; align-items:center; justify-content:space-between; margin:0 0 12px; } .weeknav span { font-size:17px; } .weeknav .mini { margin:0; width:44px; }
+  .weeknav { display:flex; align-items:center; justify-content:space-between; margin:0 0 12px; } .weeknav > span { font-size:16px; text-align:center; flex:1; } .weeknav .mini { margin:0; width:44px; }
   .seg.s2 { grid-template-columns:1fr 1fr; }
   .dayrow { align-items:center; } .dayrow.today { background:color-mix(in srgb, var(--gold) 10%, transparent); }
   .dj { flex:1; } .dj b { display:block; font-weight:400; font-size:17px; } .dj small, .dc small { color:var(--muted); font-size:13px; font-style:italic; }
@@ -245,6 +245,22 @@
   .w .wbar { width:100%; height:4px; border-radius:2px; background:var(--fill); margin-top:8px; overflow:hidden; }
   .w .wbar i { display:block; height:100%; width:0; background:var(--gold); border-radius:2px; transition:width .4s; }
   .w.full .wbar i { background:var(--ok); }
+  /* Tâches hebdomadaires */
+  .weeknav .abtag, .abtag { font-family:var(--sans); font-size:10px !important; vertical-align:2px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#fff; background:var(--stop); border-radius:10px; padding:3px 8px 2px; margin-right:6px; }
+  .tgrid { grid-template-columns:84px repeat(7, 1fr); }
+  .tgrid .gn span { display:flex; flex-direction:column; line-height:1.1; } .tgrid .gn small { font-family:var(--sans); font-size:8px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .tc { min-height:52px; border:0; border-radius:3px; background:var(--bg); box-shadow:inset 0 0 0 1px var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:3px 1px; cursor:pointer; color:var(--ink); }
+  .tc.off { background:repeating-linear-gradient(135deg, var(--fill) 0 4px, transparent 4px 8px); box-shadow:none; cursor:default; }
+  .tc.alldone { box-shadow:inset 0 0 0 1.5px var(--ok); }
+  .tc:disabled { cursor:default; }
+  .sl { width:18px; height:18px; border-radius:4px; font-family:var(--sans); font-size:9px; font-weight:700; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .s-O { background:#5bbf6b; } .s-C { background:#f0a23b; } .s-F { background:#253170; } .s-J { background:#6fd3e0; color:#253170; } .s-M { background:#5a73d8; }
+  .tn { font-family:var(--sans); font-size:11px; font-weight:700; } .tn .ok { color:var(--ok); text-decoration:line-through; }
+  .num { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; border-radius:10px; font-family:var(--sans); font-size:10px; font-weight:700; color:#fff; padding:0 5px; }
+  .f-H { background:#252a36; } .f-J2 { background:#c0392b; } .f-A { background:#7a6118; } .f-B { background:#1f7a72; } .f-M { background:#7b3fd1; }
+  @media (prefers-color-scheme: dark) { .f-H { background:#4a5163; } }
+  .legrow { align-items:flex-start; gap:10px; } .legrow .lt { flex:1; font-size:15px; } .legrow small { display:block; color:var(--muted); font-size:12px; font-style:italic; }
+  .notdue { opacity:.45; }
 </style>
 </head>
 <body>
@@ -299,6 +315,7 @@
     <h3>Planning</h3>
     <div class="widgets">
       <button class="w wide" id="planBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="wl">Mon planning</span><span class="wv" id="wPlanV"></span><span class="ws" id="wPlanS"></span></button>
+      <button class="w wide" id="tacBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M9 9v11M7 6.5h.01"/><path d="M12 14l1.6 1.6L17 12.2"/></svg></span><span class="wl">Tâches de la semaine</span><span class="wv" id="wTacV"></span><span class="ws" id="wTacS"></span></button>
       <button class="w wide" id="demBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span class="wl">Congés et échanges</span><span class="wv" id="wDemV"></span><span class="ws" id="wDemS"></span></button>
     </div>
 
@@ -406,6 +423,21 @@
   </section>
   <div class="sheet" id="codeSheet" hidden><div class="sheetin"><div class="rt" id="codeFor"></div><div class="codes" id="codeList"></div><button class="link" id="codeCancel">Annuler</button></div></div>
 
+  <!-- 15. Tableau des tâches hebdomadaires -->
+  <section id="sTac" hidden>
+    <h2 class="title">Tâches de la semaine</h2>
+    <div class="weeknav"><button class="mini" id="tkPrev">‹</button><span id="tkLbl"></span><button class="mini" id="tkNext">›</button></div>
+    <div class="seg s2" id="tacTabs"><button data-v="moi">Mes tâches</button><button data-v="equipe">Le tableau</button></div>
+    <p class="sub" id="tacInfo"></p>
+    <div id="tacBody"></div>
+    <div id="tacMgr" hidden>
+      <div class="two"><button class="ghost" id="tacAuto">Répartir automatiquement</button><button class="punch in slim" id="tacPublish"><b>Publier</b></button></div>
+    </div>
+    <div id="tacLegend"></div>
+    <button class="link" id="tacBack">Retour</button>
+  </section>
+  <div class="sheet" id="tacSheet" hidden><div class="sheetin"><div class="rt" id="tacFor"></div><div id="tacPick"></div><div class="two" style="margin-top:12px"><button class="ghost" id="tacPickCancel">Annuler</button><button class="punch in slim" id="tacPickOk"><b>OK</b></button></div></div></div>
+
   <!-- 14. Congés et échanges -->
   <section id="sDem" hidden>
     <h2 class="title" id="demTitle">Congés et échanges</h2>
@@ -469,7 +501,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 16;
+const APP_VERSION = 17;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -511,7 +543,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -626,7 +658,7 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [], postes = {}, planning = [], weekPlan = null, mesDem = [], pourMoi = [], aValider = [];
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [], postes = {}, planning = [], weekPlan = null, weekTac = null, mesDem = [], pourMoi = [], aValider = [];
 const unsubs = [];
 const isManager = () => me && me.role === 'manager';
 
@@ -668,6 +700,7 @@ function listen() {
     refresh(); if (screen === 'sDem') renderDem();
   }));
   unsubs.push(onSnapshot(ref('plannings', mondayOf(now)), snap => { weekPlan = snap.exists() ? snap.data() : null; refresh(); }));
+  unsubs.push(onSnapshot(ref('tachesSemaine', mondayOf(now)), snap => { weekTac = snap.exists() ? snap.data() : null; refresh(); }));
   unsubs.push(onSnapshot(ref('postes', serviceDay(now)), snap => { postes = (snap.data() || {}).postes || {}; refresh(); }));
   unsubs.push(onSnapshot(ref('planning', serviceDay(now)), snap => { planning = (snap.data() || {}).personnes || []; refresh(); }));
   unsubs.push(onSnapshot(ref('dlc', serviceDay(now)), snap => { dlc = (snap.data() || {}).zones || {}; refresh(); if (screen === 'sDlc') renderDlc(); }));
@@ -760,6 +793,17 @@ function renderHome() {
     const inf = codeInfo(c);
     setW('wPlan', inf ? inf.c.charAt(0) + inf.c.slice(1).toLowerCase() : 'Non planifié',
       (inf ? hoursOf(c, grp) : 'Pas d\u2019horaire aujourd\u2019hui') + (dem ? ' · Demain : ' + codeInfo(dem).c.toLowerCase() : ''));
+  }
+  {
+    const idx = (new Date(dayKey(now) + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const cases = weekTac && weekTac.publie ? (weekTac.cases || {}) : {}, faites = (weekTac || {}).faites || {};
+    const myName = Object.keys(cases).map(k => k.split('|')[0]).find(n => n.toLowerCase() === me.prenom.toLowerCase()) || me.prenom;
+    const today = cases[myName + '|' + idx] || [];
+    const left = today.filter(n => !faites[myName + '|' + idx + '|' + n]);
+    const week = Object.keys(cases).filter(k => k.startsWith(myName + '|')).reduce((a, k) => a + cases[k].length, 0);
+    if (!weekTac || !weekTac.publie) setW('wTac', 'Semaine ' + semaineAB(mondayOf(now)), isManager() ? 'Tableau pas encore publié · touche pour le faire' : 'Tableau pas encore publié', isManager());
+    else if (today.length) setW('wTac', left.length ? 'Aujourd’hui : ' + left.join(' + ') : 'Aujourd’hui : fait ✓', left.length ? left.map(n => (tacOf(n) || {}).t).filter(Boolean).slice(0, 2).join(' · ') : 'Bravo, tes tâches du jour sont faites', left.length > 0);
+    else setW('wTac', 'Semaine ' + semaineAB(mondayOf(now)), week ? week + ' tâche' + (week > 1 ? 's' : '') + ' pour toi cette semaine' : 'Rien pour toi aujourd’hui');
   }
   setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
@@ -1552,6 +1596,203 @@ $('planPublish').onclick = async () => {
   ping();
   toast('Planning publié', 'L’équipe reçoit une notification', false);
 };
+
+/* ---------- 15. Tableau des tâches hebdomadaires ---------- */
+// Fréquences : H hebdo · J2 1 jour sur 2 · A semaine A · B semaine B · M mensuel (1re semaine du mois)
+const TACHES_DEF = [
+  { n: 1, z: 'Salle', t: 'Vider et nettoyer la console', f: 'H' }, { n: 2, z: 'Salle', t: 'Nettoyer les vitres', f: 'J2' },
+  { n: 3, z: 'Salle', t: 'Pieds et dessous de tables (chewing-gums…)', f: 'H' }, { n: 4, z: 'Salle', t: 'Nettoyer le pied des vasques', f: 'H' },
+  { n: 5, z: 'Salle', t: 'Nettoyer les lampes', f: 'A' }, { n: 6, z: 'Salle', t: 'Vasques sur meubles (int./ext.), déco, surfaces, poussière', f: 'B' },
+  { n: 7, z: 'Bar', t: 'Faire le facing bar', f: 'A' }, { n: 8, z: 'Bar', t: 'Nettoyer le dessous des stations', f: 'H' },
+  { n: 9, z: 'Bar', t: 'Nettoyer les frigos', f: 'B' }, { n: 10, z: 'Bar', t: 'Dessous du bar (chewing-gums…)', f: 'H' },
+  { n: 11, z: 'Bar', t: 'Nettoyer le sol du bar', f: 'H' }, { n: 12, z: 'Bar', t: 'Dégivrer et nettoyer le congélateur bar', f: 'A' },
+  { n: 13, z: 'Bar', t: 'Nettoyer la poubelle du bar', f: 'H' },
+  { n: 14, z: 'Office', t: 'Bac à poubelle intégral : intérieur, extérieur, arrière', f: 'H' }, { n: 15, z: 'Office', t: 'Nettoyer le facing', f: 'H' },
+  { n: 16, z: 'Office', t: 'Dégivrer et nettoyer le congélateur', f: 'A' }, { n: 17, z: 'Office', t: 'Nettoyer le dessus des eurocaves', f: 'B' },
+  { n: 18, z: 'Bar + Office', t: 'Nettoyer sous les verres (office : officier · bar : barman)', f: 'H' }, { n: 19, z: 'Bar + Office', t: 'Tirer les frigos et nettoyer derrière', f: 'M' },
+  { n: 20, z: 'Caves & cage', t: 'Nettoyer devant la cave alcool, balais…', f: 'H' }, { n: 21, z: 'Caves & cage', t: 'Nettoyer la machine à glaçons', f: 'M' },
+  { n: 22, z: 'Caves & cage', t: 'Ranger et nettoyer la cave alcool (signaler stocks bas / ruptures)', f: 'H' }, { n: 23, z: 'Caves & cage', t: 'Nettoyer la cage', f: 'H' }
+];
+const FREQ = { H: 'Hebdo', J2: '1 jour sur 2', A: 'Semaine A', B: 'Semaine B', M: 'Mensuel · 1re sem. du mois' };
+const tacDef = () => (reglages.taches && reglages.taches.length ? reglages.taches : TACHES_DEF);
+const tacOf = n => tacDef().find(x => x.n === Number(n));
+// Semaine A / B : la semaine du 28/12/2026 est une semaine B, puis on alterne.
+const semaineAB = monday => (Math.round((Date.parse(monday + 'T12:00:00Z') - Date.parse('2026-12-28T12:00:00Z')) / (7 * 86400000)) % 2 === 0 ? 'B' : 'A');
+const SHIFT_L = { OUVERTURE: 'O', COUPURE: 'C', FERMETURE: 'F', 'JOURNÉE': 'J', MIDDLE: 'M', CONTINU: 'J' };
+const travaille = c => !!SHIFT_L[String(c || '').trim().toUpperCase()];
+let tacWeek = mondayOf(new Date()), tacView = 'moi', tacDoc = null, tacPlan = null, tacUnsubs = [], tacHome = null;
+
+function openTaches() { tacWeek = mondayOf(new Date()); show('sTac'); loadTac(); }
+function loadTac() {
+  tacUnsubs.forEach(u => u()); tacUnsubs = []; tacDoc = null; tacPlan = null; renderTac();
+  tacUnsubs.push(onSnapshot(ref('tachesSemaine', tacWeek), snap => { tacDoc = snap.exists() ? snap.data() : null; renderTac(); }));
+  tacUnsubs.push(onSnapshot(ref('plannings', tacWeek), snap => { tacPlan = snap.exists() ? snap.data() : null; renderTac(); }));
+}
+$('tacBtn').onclick = openTaches;
+$('tacBack').onclick = () => { tacUnsubs.forEach(u => u()); tacUnsubs = []; show('sHome'); renderHome(); };
+$('tkPrev').onclick = () => { tacWeek = addDays(tacWeek, -7); loadTac(); };
+$('tkNext').onclick = () => { tacWeek = addDays(tacWeek, 7); loadTac(); };
+$('tacTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tacView = b.dataset.v; renderTac(); });
+
+/** Personnes du tableau : celles du planning de la semaine (hors managers), dans l'ordre du planning. */
+function tacPeople() {
+  const pl = tacPlan || { lignes: {}, ordre: [], groupes: {} };
+  const mgrs = membres.filter(m => m.role === 'manager').map(m => m.prenom.toLowerCase());
+  return (pl.ordre && pl.ordre.length ? pl.ordre : Object.keys(pl.lignes || {}))
+    .filter(p => !mgrs.includes(p.toLowerCase()) && (pl.lignes[p] || []).some(travaille))
+    .map(p => ({ p, groupe: (pl.groupes || {})[p] || 'Bar', role: (membres.find(m => m.prenom.toLowerCase() === p.toLowerCase()) || {}).role || '', codes: pl.lignes[p] || [] }));
+}
+const cellKey = (p, i) => p + '|' + i;
+const doneKey = (p, i, n) => p + '|' + i + '|' + n;
+function renderTac() {
+  const end = addDays(tacWeek, 6), ab = semaineAB(tacWeek), mgr = isManager();
+  $('tkLbl').innerHTML = '<span class="abtag">Semaine ' + ab + '</span> du ' + frDate(tacWeek) + ' au ' + frDate(end);
+  $('tacTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tacView));
+  $('tacMgr').hidden = !(mgr && tacView === 'equipe');
+  if (mgr) $('tacPublish').querySelector('b').textContent = tacDoc && tacDoc.publie ? 'Publié ✓' : 'Publier';
+  const body = $('tacBody'); body.innerHTML = '';
+  const visible = tacDoc && (tacDoc.publie || mgr);
+  const cases = (tacDoc || {}).cases || {}, faites = (tacDoc || {}).faites || {};
+  renderTacLegend(ab);
+  if (tacView === 'moi') {
+    if (!visible) { $('tacInfo').textContent = 'Le tableau de cette semaine n’est pas encore publié.'; return; }
+    const myName = Object.keys(cases).map(k => k.split('|')[0]).find(n => n.toLowerCase() === me.prenom.toLowerCase()) || me.prenom;
+    let any = false;
+    const wrap = document.createElement('div');
+    JOURS.forEach((j, i) => {
+      const nums = cases[cellKey(myName, i)] || [];
+      if (!nums.length) return;
+      any = true;
+      const date = addDays(tacWeek, i), today = date === dayKey(new Date());
+      const h = document.createElement('h3'); h.textContent = j + ' ' + frDate(date) + (today ? ' · aujourd’hui' : ''); wrap.append(h);
+      const rows = document.createElement('div'); rows.className = 'rows';
+      nums.forEach(n => {
+        const t = tacOf(n) || { n, t: 'Tâche ' + n, z: '' }, d = faites[doneKey(myName, i, n)];
+        const b = document.createElement('button'); b.className = 'task' + (d ? ' done' : '');
+        b.innerHTML = '<span class="box"></span><span class="tx"><span class="num f-' + (t.f || 'H') + '">' + n + '</span> <span class="tt"></span><small></small></span>';
+        b.querySelector('.tt').textContent = t.t;
+        b.querySelector('small').textContent = t.z + (d ? ' · fait à ' + d.a : '');
+        b.onclick = () => toggleTac(myName, i, n, d);
+        rows.append(b);
+      });
+      wrap.append(rows);
+    });
+    $('tacInfo').textContent = any ? 'Coche chaque tâche quand elle est faite. Le manager voit l’avancement.' : 'Aucune tâche pour toi cette semaine.';
+    body.append(wrap);
+    return;
+  }
+  // Le tableau (vue équipe)
+  const people = tacPeople();
+  if (!tacPlan) { $('tacInfo').textContent = 'Pas encore de planning pour cette semaine : il faut le planning pour placer les tâches.'; return; }
+  if (!visible && !mgr) { $('tacInfo').textContent = 'Le tableau de cette semaine n’est pas encore publié.'; return; }
+  const total = Object.values(cases).reduce((a, l) => a + l.length, 0), nd = Object.keys(faites).length;
+  $('tacInfo').textContent = (total ? nd + ' / ' + total + ' tâches faites. ' : '') + (mgr ? 'Touche une case pour choisir ses tâches.' : '');
+  const g = document.createElement('div'); g.className = 'grid tgrid';
+  let html = '<div class="gh"></div>' + JOURS.map((j, i) => '<div class="gh' + (addDays(tacWeek, i) === dayKey(new Date()) ? ' today' : '') + '">' + j.slice(0, 3) + '<small>' + frDate(addDays(tacWeek, i)).slice(0, 2) + '</small></div>').join('');
+  people.forEach(x => {
+    html += '<div class="gn"><span>' + esc(x.p) + '<small>' + esc(x.role === 'alternant' ? 'Alternant' : x.groupe === 'Officier' ? 'Officier' : 'Bar') + '</small></span></div>';
+    for (let i = 0; i < 7; i++) {
+      const code = x.codes[i], L = SHIFT_L[String(code || '').trim().toUpperCase()], nums = cases[cellKey(x.p, i)] || [];
+      const allDone = nums.length && nums.every(n => faites[doneKey(x.p, i, n)]);
+      html += '<button class="tc' + (L ? '' : ' off') + (allDone ? ' alldone' : '') + '" data-p="' + esc(x.p) + '" data-i="' + i + '"' + (mgr && L ? '' : ' disabled') + '>' +
+        (L ? '<span class="sl s-' + L + '">' + L + '</span>' : '') +
+        '<span class="tn">' + nums.map(n => '<span class="' + (faites[doneKey(x.p, i, n)] ? 'ok' : '') + '">' + n + '</span>').join('+') + '</span></button>';
+    }
+  });
+  g.innerHTML = html;
+  if (mgr) g.querySelectorAll('.tc:not(:disabled)').forEach(b => b.onclick = () => pickTac(b.dataset.p, Number(b.dataset.i)));
+  body.append(g);
+}
+function renderTacLegend(ab) {
+  const zones = [...new Set(tacDef().map(t => t.z))];
+  let html = '<p class="foot">Fréquence : ' + Object.keys(FREQ).map(k => '<span class="num f-' + k + '">•</span> ' + FREQ[k]).join(' · ') + '</p>';
+  zones.forEach(z => {
+    html += '<h3>' + esc(z) + '</h3><div class="rows">' + tacDef().filter(t => t.z === z).map(t =>
+      '<div class="row legrow' + (dueThisWeek(t, tacWeek) ? '' : ' notdue') + '"><span class="num f-' + t.f + '">' + t.n + '</span><span class="lt">' + esc(t.t) + '<small>' + FREQ[t.f] + (dueThisWeek(t, tacWeek) ? '' : ' · pas cette semaine') + '</small></span></div>').join('') + '</div>';
+  });
+  $('tacLegend').innerHTML = html;
+}
+function dueThisWeek(t, monday) {
+  if (t.f === 'A' || t.f === 'B') return semaineAB(monday) === t.f;
+  if (t.f === 'M') { for (let i = 0; i < 7; i++) if (addDays(monday, i).slice(8, 10) === '01') return true; return false; }   // semaine qui contient le 1er du mois
+  return true;
+}
+// Choix des tâches d'une case (managers)
+let tacSel = [], tacTarget = null;
+function pickTac(p, i) {
+  tacTarget = [p, i]; tacSel = ((tacDoc || {}).cases || {})[cellKey(p, i)] ? tacDoc.cases[cellKey(p, i)].slice() : [];
+  $('tacFor').textContent = p + ' · ' + JOURS[i] + ' ' + frDate(addDays(tacWeek, i));
+  const box = $('tacPick'); box.innerHTML = '';
+  [...new Set(tacDef().map(t => t.z))].forEach(z => {
+    const h = document.createElement('h3'); h.textContent = z; box.append(h);
+    const rows = document.createElement('div'); rows.className = 'rows';
+    tacDef().filter(t => t.z === z).forEach(t => {
+      const b = document.createElement('button'); b.className = 'task' + (tacSel.includes(t.n) ? ' done' : '') + (dueThisWeek(t, tacWeek) ? '' : ' notdue');
+      b.innerHTML = '<span class="box"></span><span class="tx"><span class="num f-' + t.f + '">' + t.n + '</span> <span class="tt"></span><small>' + FREQ[t.f] + '</small></span>';
+      b.querySelector('.tt').textContent = t.t;
+      b.onclick = () => { tacSel = tacSel.includes(t.n) ? tacSel.filter(x => x !== t.n) : [...tacSel, t.n].sort((a, b) => a - b); b.classList.toggle('done'); };
+      rows.append(b);
+    });
+    box.append(rows);
+  });
+  $('tacSheet').hidden = false;
+}
+$('tacPickCancel').onclick = () => { $('tacSheet').hidden = true; };
+$('tacPickOk').onclick = async () => {
+  $('tacSheet').hidden = true;
+  const cases = Object.assign({}, (tacDoc || {}).cases || {});
+  if (tacSel.length) cases[cellKey(...tacTarget)] = tacSel; else delete cases[cellKey(...tacTarget)];
+  await saveTac({ cases, publie: false });
+};
+async function saveTac(fields) {
+  try {
+    await setDoc(ref('tachesSemaine', tacWeek), Object.assign({ semaine: tacWeek, ab: semaineAB(tacWeek), par: me.prenom, majLe: serverTimestamp() }, fields), { merge: true });
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+}
+/** Répartition automatique : chaque tâche due va au jour travaillé le moins chargé de la bonne équipe. */
+$('tacAuto').onclick = async () => {
+  if (!tacPlan) return toast('Pas de planning', 'Il faut le planning de la semaine', true);
+  if (tacDoc && Object.keys(tacDoc.cases || {}).length && !confirm('Remplacer le tableau de cette semaine par une nouvelle répartition ?')) return;
+  const people = tacPeople();
+  const slots = [];
+  people.forEach(x => x.codes.forEach((c, i) => { if (travaille(c)) slots.push({ p: x.p, i, office: x.groupe === 'Officier', code: String(c).trim().toUpperCase() }); }));
+  const load = {}, cases = {};
+  const pick = (cands, avoidDays) => {
+    cands = cands.filter(s => !avoidDays.includes(s.i));
+    if (!cands.length) return null;
+    cands.sort((a, b) => (load[cellKey(a.p, a.i)] || 0) - (load[cellKey(b.p, b.i)] || 0) || (a.code === 'FERMETURE' ? -1 : 0) - (b.code === 'FERMETURE' ? -1 : 0) || Math.random() - .5);
+    return cands[0];
+  };
+  const add = (s, n) => { const k = cellKey(s.p, s.i); (cases[k] = cases[k] || []).push(n); load[k] = (load[k] || 0) + 1; };
+  tacDef().filter(t => dueThisWeek(t, tacWeek)).forEach(t => {
+    const office = t.z === 'Office' || t.z === 'Caves & cage', both = t.z === 'Bar + Office';
+    const pools = both ? [slots.filter(s => !s.office), slots.filter(s => s.office)] : [slots.filter(s => s.office === office)];
+    pools.forEach(pool => {
+      if (!pool.length) pool = slots;
+      const times = t.f === 'J2' ? 3 : 1, used = [];
+      for (let k = 0; k < times; k++) {
+        const avoid = t.f === 'J2' ? used.flatMap(d => [d - 1, d, d + 1]) : used;
+        const s = pick(pool, avoid); if (!s) break; add(s, t.n); used.push(s.i);
+      }
+    });
+  });
+  Object.keys(cases).forEach(k => cases[k].sort((a, b) => a - b));
+  await setDoc(ref('tachesSemaine', tacWeek), { semaine: tacWeek, ab: semaineAB(tacWeek), cases, faites: (tacDoc || {}).faites || {}, publie: false, par: me.prenom, majLe: serverTimestamp() });
+  toast('Tâches réparties', 'Vérifie, ajuste, puis publie', false);
+};
+$('tacPublish').onclick = async () => {
+  if (!tacDoc || !Object.keys(tacDoc.cases || {}).length) return toast('Tableau vide', 'Répartis les tâches d’abord', true);
+  await saveTac({ publie: true, publieLe: new Date().toISOString() });
+  ping();
+  toast('Tableau publié', 'Chacun reçoit ses tâches de la semaine', false);
+};
+async function toggleTac(p, i, n, d) {
+  const k = doneKey(p, i, n);
+  try {
+    await setDoc(ref('tachesSemaine', tacWeek), { majLe: serverTimestamp(), faites: { [k]: d ? deleteField() : { par: me.prenom, a: hhmm(new Date()) } } }, { merge: true });
+    if (!d && navigator.vibrate) navigator.vibrate(20);
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+}
 
 /* ---------- 14. Congés et échanges ---------- */
 const STAT = { attente: 'En attente', acceptee: 'Acceptée par le collègue · attend le manager', validee: 'Validée', refusee: 'Refusée', annulee: 'Annulée' };
