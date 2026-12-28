@@ -161,6 +161,38 @@
   .mini { margin-left:auto; padding:9px 16px 8px; border:1px solid var(--gold); border-radius:3px; background:transparent; color:var(--gold-ink); font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
   .mini:active { background:var(--gold); color:#fff; }
   .t.warn { color:var(--gold-ink); font-weight:600; }
+  /* Inventaire */
+  .seg { display:grid; grid-template-columns:repeat(4, 1fr); border:1px solid var(--gold); border-radius:4px; overflow:hidden; margin:0 0 14px; }
+  .seg button { border:0; border-left:1px solid var(--gold); background:transparent; color:var(--gold-ink); padding:11px 4px 10px; font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+  .seg button:first-child { border-left:0; }
+  .seg button.on { background:var(--gold); color:#fff; }
+  .invtools { display:flex; gap:8px; justify-content:center; margin:0 0 14px; } .invtools .mini { margin:0; }
+  .acc { background:var(--card); border:1px solid var(--line); border-radius:4px; margin-bottom:10px; overflow:hidden; }
+  .acch { width:100%; display:flex; align-items:center; gap:10px; padding:16px; background:none; border:0; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .acch .an { font-size:18px; flex:1; } .acch .ac { font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--muted); }
+  .acch .ac.full { color:var(--ok); }
+  .acch .chev { width:9px; height:9px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(45deg); transition:transform .2s; margin:0 4px 4px 6px; }
+  .acc.open .chev { transform:rotate(-135deg); margin-bottom:-4px; }
+  .acch:active { background:var(--fill); }
+  .accb { display:none; border-top:1px solid var(--line); }
+  .acc.open .accb { display:block; animation:fade .2s ease both; }
+  .irow { display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid var(--line); transition:background .3s; }
+  .irow:first-child { border-top:0; }
+  .irow.saved { background:color-mix(in srgb, var(--ok) 10%, transparent); }
+  .irow .in { flex:1; min-width:0; } .irow .in b { display:block; font-weight:400; font-size:16px; } .irow .in small { color:var(--muted); font-size:13px; font-style:italic; }
+  .step { display:flex; align-items:center; gap:4px; flex:0 0 auto; }
+  .step button { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--gold-ink); font-size:20px; cursor:pointer; }
+  .step button:active { background:var(--gold); color:#fff; }
+  .step input { width:54px; height:38px; text-align:center; font-family:var(--serif); font-size:18px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); padding:0; -moz-appearance:textfield; }
+  .step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .step input:focus { outline:none; border-color:var(--gold); }
+  .tnum { font-family:var(--serif); font-size:22px; } .tnum.zero { color:var(--stop); }
+  /* Postes */
+  .prow { padding:12px 14px; border-top:1px solid var(--line); }
+  .rows .prow:first-child { border-top:0; }
+  .prow .pn { display:flex; align-items:center; gap:12px; margin-bottom:10px; } .prow .pn .av { width:36px; height:36px; font-size:16px; }
+  .prow .pn b { display:block; font-weight:400; font-size:18px; } .prow .pn small { color:var(--muted); font-size:13px; font-style:italic; }
+  .seg.s3 { grid-template-columns:repeat(3, 1fr); margin:0; }
 </style>
 </head>
 <body>
@@ -205,13 +237,16 @@
 
     <h3>Aujourd'hui</h3>
     <div class="rows">
+      <div class="row" id="myPosteRow" hidden><span>Mon poste</span><span class="t" id="myPosteTxt"></span></div>
       <button class="row act" id="myCloseBtn"><span>Ma fermeture</span><span class="t" id="myCloseTxt">›</span></button>
       <button class="row act" id="dlcBtn"><span>Contrôle DLC</span><span class="t" id="dlcTxt">›</span></button>
+      <button class="row act" id="invBtn"><span>Inventaire</span><span class="t">Premix &amp; maison ›</span></button>
     </div>
 
     <div id="mgrTools" hidden>
       <h3>Manager</h3>
       <div class="rows">
+        <button class="row act" id="postesBtn"><span>Postes du jour</span><span class="t" id="postesTxt">›</span></button>
         <button class="row act" id="assignBtn"><span>Répartir les fermetures</span><span class="t">›</span></button>
         <button class="row act" id="valListBtn"><span>Fermetures à valider</span><span class="t" id="valCount">›</span></button>
       </div>
@@ -284,6 +319,29 @@
     <button class="link" id="dlcBack">Retour</button>
   </section>
 
+  <!-- 11. Inventaire par zone -->
+  <section id="sInv" hidden>
+    <h2 class="title">Inventaire</h2>
+    <div class="seg" id="invTabs">
+      <button data-z="cage">Cage</button><button data-z="office">Office</button><button data-z="bar">Bar</button><button data-z="tot">Totaux</button>
+    </div>
+    <p class="sub" id="invInfo"></p>
+    <div class="invtools"><button class="mini" id="invOpenAll">Tout ouvrir</button><button class="mini" id="invCloseAll">Tout fermer</button></div>
+    <div id="invList"></div>
+    <p class="foot">Chaque chiffre est enregistré tout seul, dès que tu le changes. Plusieurs personnes peuvent compter en même temps.</p>
+    <button class="link" id="invBack">Retour</button>
+  </section>
+
+  <!-- 12. Postes du jour (managers) -->
+  <section id="sPostes" hidden>
+    <h2 class="title">Postes du jour</h2>
+    <p class="sub" id="postesSub"></p>
+    <div id="postesList"></div>
+    <div class="sticky"><button class="punch out slim" id="postesSave"><b>Enregistrer les postes</b></button></div>
+    <p class="err" id="postesErr"></p>
+    <button class="link" id="postesBack">Plus tard</button>
+  </section>
+
   <!-- 9. Répartition (managers) -->
   <section id="sAssign" hidden>
     <h2 class="title">Répartition</h2>
@@ -303,7 +361,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 9;
+const APP_VERSION = 11;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -345,7 +403,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -460,7 +518,7 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [];
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [], postes = {}, planning = [];
 const unsubs = [];
 const isManager = () => me && me.role === 'manager';
 
@@ -494,6 +552,8 @@ function listen() {
   unsubs.push(onSnapshot(query(col('affectations'), where('date', 'in', [dayKey(now), yesterdayKey(now)])), snap => {
     affects = snap.docs.map(d => d.data()); refresh();
   }));
+  unsubs.push(onSnapshot(ref('postes', serviceDay(now)), snap => { postes = (snap.data() || {}).postes || {}; refresh(); }));
+  unsubs.push(onSnapshot(ref('planning', serviceDay(now)), snap => { planning = (snap.data() || {}).personnes || []; refresh(); }));
   unsubs.push(onSnapshot(ref('dlc', serviceDay(now)), snap => { dlc = (snap.data() || {}).zones || {}; refresh(); if (screen === 'sDlc') renderDlc(); }));
   // Ma demande de validation en cours (si je ferme)
   unsubs.push(onSnapshot(query(col('fermetures'), where('uid', '==', me.uid), where('statut', '==', 'demande')), snap => {
@@ -573,6 +633,10 @@ function renderHome() {
     $('punchSub').textContent = 'Deux services déjà pointés aujourd\u2019hui';
     btn.disabled = true;
   }
+  const POSTE = { office: 'Office', salle: 'Bar · salle', bar: 'Bar · bar' };
+  $('myPosteRow').hidden = !postes[me.prenom];
+  $('myPosteTxt').textContent = POSTE[postes[me.prenom]] || '';
+  if (isManager()) { const n = Object.keys(postes).filter(k => postes[k]).length; $('postesTxt').textContent = n ? n + ' attribué' + (n > 1 ? 's' : '') + ' ›' : 'À faire ›'; $('postesTxt').classList.toggle('warn', !n); }
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
   $('myCloseTxt').textContent = aff === undefined ? 'À choisir ›' : aff === null ? 'Aucune ›' : aff + ' ›';
@@ -609,7 +673,7 @@ function renderHome() {
     .sort((a, b) => a.st.open.since - b.st.open.since)
     .forEach(x => {
       const r = document.createElement('div'); r.className = 'row';
-      r.append(av(x.prenom), Object.assign(document.createElement('span'), { textContent: x.prenom + (x.u === me.uid ? ' (toi)' : '') + (affectOf(x.u, x.st.open.doc.date) ? ' · ' + affectOf(x.u, x.st.open.doc.date) : '') }),
+      r.append(av(x.prenom), Object.assign(document.createElement('span'), { textContent: x.prenom + (x.u === me.uid ? ' (toi)' : '') + (postes[x.prenom] ? ' · ' + POSTE[postes[x.prenom]] : '') + (affectOf(x.u, x.st.open.doc.date) ? ' · ferme ' + affectOf(x.u, x.st.open.doc.date) : '') }),
         Object.assign(document.createElement('span'), { className: 't', textContent: 'depuis ' + hhmm(x.st.open.since) }));
       team.append(r);
     });
@@ -662,9 +726,11 @@ $('punch').onclick = async () => {
   try {
     const field = await punchMe();
     punchToast(field);
-    // à l'arrivée : quelle fermeture ce soir ?
-    if (field.startsWith('a') && (reglages.types || []).length && affectOf(me.uid, dayKey(new Date())) === undefined) {
-      setTimeout(() => { renderChoice('arrivee'); show('sChoice'); }, 1200);
+    // à l'arrivée : un manager attribue d'abord les postes, puis chacun choisit sa fermeture
+    if (field.startsWith('a')) {
+      const askClosing = (reglages.types || []).length && affectOf(me.uid, dayKey(new Date())) === undefined;
+      if (isManager() && !Object.keys(postes).some(k => postes[k])) setTimeout(() => openPostes(askClosing), 1200);
+      else if (askClosing) setTimeout(() => { renderChoice('arrivee'); show('sChoice'); }, 1200);
     }
   }
   catch (e) { $('homeErr').textContent = errText(e); }
@@ -997,6 +1063,170 @@ async function markZone(z, b) {
 $('dlcBtn').onclick = () => openDlc(false);
 $('dlcBack').onclick = () => { show('sHome'); renderHome(); };
 $('dlcContinue').onclick = () => { dlcDepartOk = true; show('sHome'); renderHome(); $('punch').click(); };
+
+/* ---------- 11. Inventaire par zone (catégories repliables) ---------- */
+const ZLBL = { cage: 'Cage', office: 'Office', bar: 'Bar' };
+let invCat = { items: [], unitMl: 500 }, invStocks = {}, invMeta = {}, invZone = 'cage', invUnsubs = [], invOpen = {};
+try { invZone = localStorage.getItem('inv_zone') || 'cage'; invOpen = JSON.parse(localStorage.getItem('inv_open') || '{}'); } catch (e) {}
+const nz = v => v === '' || v === null || v === undefined ? 0 : Number(v);
+const fmtN = n => String(Math.round(n * 100) / 100).replace('.', ',');
+const totalOf = k => { const s = invStocks[k] || {}; return nz(s.cage) + nz(s.office) + nz(s.bar); };
+const saveOpen = () => { try { localStorage.setItem('inv_open', JSON.stringify(invOpen)); } catch (e) {} };
+
+function openInventory() {
+  invUnsubs.forEach(u => u()); invUnsubs = [];
+  invUnsubs.push(onSnapshot(ref('reglages', 'inventaire'), snap => { invCat = snap.data() || { items: [] }; if (screen === 'sInv') renderInv(); }));
+  invUnsubs.push(onSnapshot(ref('inventaire', 'courant'), snap => {
+    const d = snap.data({ serverTimestamps: 'estimate' }) || {};
+    invStocks = d.stocks || {}; invMeta = { par: d.par, le: ts(d.majLe) };
+    if (screen === 'sInv') refreshInvValues();
+  }));
+  show('sInv'); renderInv();
+}
+function closeInventory() { invUnsubs.forEach(u => u()); invUnsubs = []; }
+$('invBtn').onclick = openInventory;
+$('invBack').onclick = () => { closeInventory(); show('sHome'); renderHome(); };
+$('invTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+  invZone = b.dataset.z; try { localStorage.setItem('inv_zone', invZone); } catch (e) {}
+  renderInv(); window.scrollTo(0, 0);
+});
+$('invOpenAll').onclick = () => { catsOf(visibleItems()).forEach(c => invOpen[invZone + '|' + c] = true); saveOpen(); renderInv(); };
+$('invCloseAll').onclick = () => { catsOf(visibleItems()).forEach(c => invOpen[invZone + '|' + c] = false); saveOpen(); renderInv(); };
+
+const visibleItems = () => (invCat.items || []).filter(x => invZone === 'tot' || (x.zones || []).map(z => z.toLowerCase()).includes(invZone));
+const catsOf = list => [...new Set(list.map(x => x.cat))];
+const filledIn = (x, z) => { const v = (invStocks[x.key] || {})[z]; return v !== undefined && v !== null && v !== ''; };
+
+function renderInv() {
+  $('invTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.z === invZone));
+  const list = visibleItems();
+  if (!(invCat.items || []).length) { $('invList').innerHTML = '<div class="rows"><div class="row empty">Chargement des produits…</div></div>'; $('invInfo').textContent = ''; return; }
+  if (invZone === 'tot') {
+    const all = list.reduce((a, x) => a + totalOf(x.key), 0), zero = list.filter(x => totalOf(x.key) === 0).length;
+    $('invInfo').textContent = list.length + ' produits · ' + fmtN(all) + ' × ' + (invCat.unitMl || 500) + ' ml (' + fmtN(all * (invCat.unitMl || 500) / 1000) + ' L) · ' + zero + ' à zéro';
+  } else {
+    const filled = list.filter(x => filledIn(x, invZone)).length;
+    $('invInfo').textContent = 'Compte ce qu’il y a en ' + ZLBL[invZone] + ', en bouteilles ou poches de ' + (invCat.unitMl || 500) + ' ml. ' + filled + ' / ' + list.length + ' remplis.' +
+      (invMeta.le ? ' Dernière saisie : ' + (invMeta.par || '') + ' à ' + hhmm(invMeta.le) + '.' : '');
+  }
+  const box = $('invList'); box.innerHTML = '';
+  catsOf(list).forEach(cat => {
+    const items = list.filter(x => x.cat === cat);
+    const key = invZone + '|' + cat;
+    const wrap = document.createElement('div'); wrap.className = 'acc' + (invOpen[key] ? ' open' : '');
+    const head = document.createElement('button'); head.className = 'acch';
+    head.innerHTML = '<span class="an"></span><span class="ac"></span><span class="chev"></span>';
+    head.querySelector('.an').textContent = cat;
+    const body = document.createElement('div'); body.className = 'accb';
+    const updHead = () => {
+      if (invZone === 'tot') { const t = items.reduce((a, x) => a + totalOf(x.key), 0); head.querySelector('.ac').textContent = fmtN(t); }
+      else { const f = items.filter(x => filledIn(x, invZone)).length; head.querySelector('.ac').textContent = f + ' / ' + items.length; head.querySelector('.ac').classList.toggle('full', f === items.length); }
+    };
+    head.onclick = () => { invOpen[key] = !invOpen[key]; saveOpen(); wrap.classList.toggle('open', invOpen[key]); };
+    items.forEach(x => body.append(invZone === 'tot' ? totRow(x) : zoneRow(x, updHead)));
+    updHead();
+    wrap.append(head, body); box.append(wrap);
+  });
+  if (!list.length) box.innerHTML = '<div class="rows"><div class="row empty">Aucun produit dans cette zone</div></div>';
+}
+function totRow(x) {
+  const s = invStocks[x.key] || {}, t = totalOf(x.key);
+  const r = document.createElement('div'); r.className = 'irow';
+  r.innerHTML = '<div class="in"><b></b><small></small></div><div class="tnum' + (t === 0 ? ' zero' : '') + '"></div>';
+  r.querySelector('b').textContent = x.name;
+  r.querySelector('small').textContent = ['cage', 'office', 'bar'].filter(z => (x.zones || []).map(v => v.toLowerCase()).includes(z) || nz(s[z])).map(z => ZLBL[z] + ' ' + fmtN(nz(s[z]))).join(' · ');
+  r.querySelector('.tnum').textContent = fmtN(t);
+  return r;
+}
+const pending = {};
+function zoneRow(x, updHead) {
+  const z = invZone;
+  const r = document.createElement('div'); r.className = 'irow'; r.dataset.k = x.key;
+  r.innerHTML = '<div class="in"><b></b><small></small></div><div class="step"><button data-d="-1">−</button><input type="number" inputmode="decimal" step="any" min="0" placeholder="–"><button data-d="1">+</button></div>';
+  r.querySelector('b').textContent = x.name;
+  const inp = r.querySelector('input'), sm = r.querySelector('small');
+  const cur = (invStocks[x.key] || {})[z];
+  inp.value = cur === undefined || cur === null ? '' : cur;
+  const updSub = () => { sm.textContent = 'Total : ' + fmtN(totalOf(x.key)) + ' ' + (x.unit === 'bouteille' ? 'bouteille(s)' : 'poche(s)'); };
+  updSub();
+  const save = v => {
+    invStocks[x.key] = Object.assign({}, invStocks[x.key], { [z]: v });
+    updSub(); updHead();
+    clearTimeout(pending[x.key + z]);
+    pending[x.key + z] = setTimeout(async () => {
+      try {
+        delete pending[x.key + z];
+        await setDoc(ref('inventaire', 'courant'), { stocks: { [x.key]: { [z]: v === '' ? deleteField() : v } }, par: me.prenom, majLe: serverTimestamp() }, { merge: true });
+        r.classList.add('saved'); setTimeout(() => r.classList.remove('saved'), 700);
+      } catch (e) { toast('Pas enregistré', errText(e), true); }
+    }, 600);
+  };
+  inp.oninput = () => save(inp.value === '' ? '' : Math.max(0, Number(String(inp.value).replace(',', '.'))));
+  r.querySelectorAll('.step button').forEach(b => b.onclick = () => {
+    const n = Math.max(0, nz((invStocks[x.key] || {})[z]) + Number(b.dataset.d));
+    inp.value = n; save(n);
+  });
+  return r;
+}
+/** Valeurs changées par quelqu'un d'autre : on met à jour sans toucher au champ en cours de saisie. */
+function refreshInvValues() {
+  if (invZone === 'tot') return renderInv();
+  document.querySelectorAll('#invList .irow').forEach(r => {
+    const inp = r.querySelector('input'); if (!inp || document.activeElement === inp || pending[r.dataset.k + invZone]) return;
+    const v = (invStocks[r.dataset.k] || {})[invZone];
+    const nv = v === undefined || v === null ? '' : String(v);
+    if (inp.value !== nv) inp.value = nv;
+  });
+}
+
+/* ---------- 12. Postes du jour (managers) ---------- */
+const POSTES = [['office', 'Office'], ['salle', 'Salle'], ['bar', 'Bar']];
+let postesDraft = {}, postesThen = false;
+async function openPostes(thenClosing) {
+  postesThen = !!thenClosing;
+  if (!membres.length) membres = (await getDocs(query(col('membres'), where('actif', '==', true)))).docs.map(d => ({ uid: d.id, ...d.data() }));
+  const day = serviceDay(new Date());
+  $('postesSub').textContent = 'Service du ' + frDate(day) + '. Office, ou au bar : salle ou bar. Chacun reçoit son poste en notification.';
+  $('postesErr').textContent = '';
+  postesDraft = Object.assign({}, postes);
+  const now = new Date();
+  const planned = planning.map(p => p.prenom);
+  const present = [...new Set(docs.map(d => d.uid))].filter(u => stateOf(u, now).open).map(u => (docs.find(d => d.uid === u) || {}).prenom).filter(Boolean);
+  const people = [...new Set([...planned, ...present, ...Object.keys(postes)])];
+  const box = $('postesList'); box.innerHTML = '';
+  if (!people.length) { box.innerHTML = '<div class="rows"><div class="row empty">Personne de prévu au planning aujourd’hui</div></div>'; }
+  const rows = document.createElement('div'); rows.className = 'rows';
+  people.forEach(prenom => {
+    const p = planning.find(x => x.prenom === prenom);
+    const r = document.createElement('div'); r.className = 'prow';
+    r.innerHTML = '<div class="pn"><div class="av"></div><div><b></b><small></small></div></div><div class="seg s3"></div>';
+    avatar(prenom, r.querySelector('.av'));
+    r.querySelector('b').textContent = prenom;
+    r.querySelector('small').textContent = p ? (p.debut + (p.fin ? ' – ' + p.fin : '')) : (present.includes(prenom) ? 'En service (pas au planning)' : '');
+    const seg = r.querySelector('.seg');
+    POSTES.forEach(([k, lbl]) => {
+      const b = document.createElement('button'); b.textContent = lbl; b.classList.toggle('on', postesDraft[prenom] === k);
+      b.onclick = () => { postesDraft[prenom] = postesDraft[prenom] === k ? '' : k; seg.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', postesDraft[prenom] === POSTES[i][0])); };
+      seg.append(b);
+    });
+    rows.append(r);
+  });
+  if (people.length) box.append(rows);
+  show('sPostes');
+}
+$('postesBtn').onclick = () => openPostes(false);
+const afterPostes = () => { if (postesThen && affectOf(me.uid, dayKey(new Date())) === undefined && (reglages.types || []).length) { renderChoice('arrivee'); show('sChoice'); } else { show('sHome'); renderHome(); } };
+$('postesBack').onclick = afterPostes;
+$('postesSave').onclick = async () => {
+  const day = serviceDay(new Date());
+  const clean = {}; Object.keys(postesDraft).forEach(k => clean[k] = postesDraft[k] || deleteField());
+  try {
+    await setDoc(ref('postes', day), { date: day, par: me.prenom, majLe: serverTimestamp(), postes: clean }, { merge: true });
+    ping();
+    toast('Postes enregistrés', 'Chacun reçoit son poste en notification', false);
+    afterPostes();
+  } catch (e) { $('postesErr').textContent = errText(e); }
+};
 
 /* ---------- Notifications ---------- */
 let swReg = null;
