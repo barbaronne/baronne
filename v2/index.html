@@ -263,6 +263,11 @@
   .notdue { opacity:.45; }
   .irow.dayh { padding:10px 16px 6px; background:var(--fill); } .irow.dayh b { flex:1; font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-ink); }
   .irow.tdone .in b { text-decoration:line-through; color:var(--muted); } .irow.tdone small { color:var(--ok) !important; font-style:normal; }
+  /* Zones repliables de l'accueil */
+  #sHome h3.fold { display:flex; align-items:center; justify-content:space-between; cursor:pointer; padding:6px 2px; margin-top:24px; -webkit-user-select:none; user-select:none; }
+  #sHome h3.fold::after { content:""; width:8px; height:8px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(45deg); transition:transform .2s; margin:0 6px 4px 0; }
+  #sHome h3.fold.closed::after { transform:rotate(-45deg); margin-bottom:0; }
+  #sHome h3.fold.closed { opacity:.75; }
 </style>
 </head>
 <body>
@@ -503,7 +508,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -1959,6 +1964,20 @@ async function decideDem(d, ok, comment, err) {
     ping(); toast(ok ? 'Validée' : 'Refusée', (ok ? 'Planning mis à jour.' : d.prenom + ' est prévenu.') + note, !ok);
   } catch (e) { err.textContent = errText(e); }
 }
+
+/* ---------- Accueil : chaque zone s'ouvre et se ferme (le choix est gardé sur le téléphone) ---------- */
+(function sectionsRepliables() {
+  let fermees = {};
+  try { fermees = JSON.parse(localStorage.getItem('home_fermees') || '{}'); } catch (e) {}
+  document.querySelectorAll('#sHome h3').forEach(h => {
+    const bloc = h.nextElementSibling; if (!bloc) return;
+    const key = h.textContent.trim();
+    h.classList.add('fold'); h.setAttribute('role', 'button');
+    const apply = () => { h.classList.toggle('closed', !!fermees[key]); bloc.hidden = !!fermees[key]; };
+    h.onclick = () => { fermees[key] = !fermees[key]; try { localStorage.setItem('home_fermees', JSON.stringify(fermees)); } catch (e) {} apply(); };
+    apply();
+  });
+})();
 
 /* ---------- Notifications ---------- */
 let swReg = null;
