@@ -205,6 +205,7 @@
 
     <h3>Aujourd'hui</h3>
     <div class="rows">
+      <button class="row act" id="myCloseBtn"><span>Ma fermeture</span><span class="t" id="myCloseTxt">›</span></button>
       <button class="row act" id="dlcBtn"><span>Contrôle DLC</span><span class="t" id="dlcTxt">›</span></button>
     </div>
 
@@ -228,7 +229,8 @@
 
   <!-- 4. Fermeture ou pas -->
   <section id="sChoice" hidden>
-    <h2 class="title">Tu fais une fermeture ?</h2>
+    <h2 class="title" id="choiceTitle">Tu fais une fermeture ?</h2>
+    <p class="sub" id="choiceSub"></p>
     <div class="rows" id="types"></div>
     <button class="ghost" id="noClose">Non, je pars juste</button>
     <button class="link" id="choiceBack">Retour</button>
@@ -301,7 +303,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -458,7 +460,7 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {};
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [];
 const unsubs = [];
 const isManager = () => me && me.role === 'manager';
 
@@ -489,6 +491,9 @@ function listen() {
   }, err => { $('homeErr').textContent = 'Lecture impossible : ' + err.code; }));
   unsubs.push(onSnapshot(ref('reglages', 'fermetures'), snap => { reglages = snap.data() || { types: [] }; refresh(); },
     err => { $('homeErr').textContent = 'Checklists illisibles : ' + err.code; }));
+  unsubs.push(onSnapshot(query(col('affectations'), where('date', 'in', [dayKey(now), yesterdayKey(now)])), snap => {
+    affects = snap.docs.map(d => d.data()); refresh();
+  }));
   unsubs.push(onSnapshot(ref('dlc', serviceDay(now)), snap => { dlc = (snap.data() || {}).zones || {}; refresh(); if (screen === 'sDlc') renderDlc(); }));
   // Ma demande de validation en cours (si je ferme)
   unsubs.push(onSnapshot(query(col('fermetures'), where('uid', '==', me.uid), where('statut', '==', 'demande')), snap => {
@@ -534,6 +539,8 @@ function stateOf(uid, now) {
   }
   return { open, next, today: dT, yest: dY };
 }
+/** Fermeture choisie à l'arrivée : undefined = pas encore choisi, null = pas de fermeture. */
+const affectOf = (uid, date) => { const a = affects.find(x => x.uid === uid && x.date === date); return a ? (a.type || null) : undefined; };
 const presentManagers = () => {
   const now = new Date();
   const uids = [...new Set(docs.map(d => d.uid))];
@@ -566,6 +573,10 @@ function renderHome() {
     $('punchSub').textContent = 'Deux services déjà pointés aujourd\u2019hui';
     btn.disabled = true;
   }
+  const myDate = s.open ? s.open.doc.date : dayKey(now);
+  const aff = affectOf(me.uid, myDate);
+  $('myCloseTxt').textContent = aff === undefined ? 'À choisir ›' : aff === null ? 'Aucune ›' : aff + ' ›';
+  $('myCloseTxt').classList.toggle('warn', aff === undefined && !!s.open);
   const todo = dlcTodo();
   $('dlcTxt').textContent = todo.length ? todo.length + ' zone' + (todo.length > 1 ? 's' : '') + ' à contrôler ›' : 'Tout est contrôlé ✓';
   $('dlcTxt').classList.toggle('warn', todo.length > 0);
@@ -598,7 +609,7 @@ function renderHome() {
     .sort((a, b) => a.st.open.since - b.st.open.since)
     .forEach(x => {
       const r = document.createElement('div'); r.className = 'row';
-      r.append(av(x.prenom), Object.assign(document.createElement('span'), { textContent: x.prenom + (x.u === me.uid ? ' (toi)' : '') }),
+      r.append(av(x.prenom), Object.assign(document.createElement('span'), { textContent: x.prenom + (x.u === me.uid ? ' (toi)' : '') + (affectOf(x.u, x.st.open.doc.date) ? ' · ' + affectOf(x.u, x.st.open.doc.date) : '') }),
         Object.assign(document.createElement('span'), { className: 't', textContent: 'depuis ' + hhmm(x.st.open.since) }));
       team.append(r);
     });
@@ -643,25 +654,55 @@ $('punch').onclick = async () => {
     if (!(reglages.types || []).length) {
       try { reglages = (await getDoc(ref('reglages', 'fermetures'))).data() || { types: [] }; } catch (e) {}
     }
-    if ((reglages.types || []).length) { renderChoice(); return show('sChoice'); }   // départ : fermeture ou pas
+    const aff = affectOf(me.uid, s.open.doc.date);
+    if (aff && (reglages.types || []).some(t => t.type === aff)) return openChecklist(aff);   // fermeture choisie à l'arrivée
+    if (aff === undefined && (reglages.types || []).length) { renderChoice('depart'); return show('sChoice'); }   // pas encore choisie
   }
   const btn = $('punch'); btn.disabled = true;
-  try { punchToast(await punchMe()); }
+  try {
+    const field = await punchMe();
+    punchToast(field);
+    // à l'arrivée : quelle fermeture ce soir ?
+    if (field.startsWith('a') && (reglages.types || []).length && affectOf(me.uid, dayKey(new Date())) === undefined) {
+      setTimeout(() => { renderChoice('arrivee'); show('sChoice'); }, 1200);
+    }
+  }
   catch (e) { $('homeErr').textContent = errText(e); }
   finally { btn.disabled = false; renderHome(); }
 };
 
 /* ---------- 4. Fermeture ou pas ---------- */
-function renderChoice() {
+let choiceMode = 'depart';
+function renderChoice(mode) {
+  choiceMode = mode || 'depart';
+  const arr = choiceMode === 'arrivee';
+  $('choiceTitle').textContent = arr ? 'Ce soir, tu fais une fermeture ?' : 'Tu fais une fermeture ?';
+  $('choiceSub').textContent = arr ? 'Au départ, ta checklist s’ouvrira directement. Tu pourras changer depuis l’accueil.' : '';
+  $('noClose').textContent = arr ? 'Pas de fermeture ce soir' : 'Non, je pars juste';
+  $('choiceBack').textContent = arr ? 'Je choisirai plus tard' : 'Retour';
   const box = $('types'); box.innerHTML = '';
+  const s = stateOf(me.uid, new Date());
+  const cur = affectOf(me.uid, s.open ? s.open.doc.date : dayKey(new Date()));
   (reglages.types || []).forEach(t => {
     const b = document.createElement('button'); b.className = 'row act';
-    b.innerHTML = '<span></span><span class="t">›</span>'; b.firstChild.textContent = 'Fermeture ' + t.type;
-    b.onclick = () => openChecklist(t.type);
+    b.innerHTML = '<span></span><span class="t">' + (arr && cur === t.type ? '✓' : '›') + '</span>'; b.firstChild.textContent = 'Fermeture ' + t.type;
+    b.onclick = () => arr ? chooseClosing(t.type) : openChecklist(t.type);
     box.append(b);
   });
 }
+async function chooseClosing(type) {
+  const s = stateOf(me.uid, new Date());
+  const date = s.open ? s.open.doc.date : dayKey(new Date());
+  try {
+    await setDoc(ref('affectations', date + '_' + me.uid), { uid: me.uid, prenom: me.prenom, date, type: type || null, majLe: serverTimestamp() });
+    affects = affects.filter(a => !(a.uid === me.uid && a.date === date)).concat([{ uid: me.uid, date, type: type || null }]);
+    toast(type ? 'Fermeture ' + type : 'Pas de fermeture', type ? 'Ta checklist s’ouvrira à ton départ' : 'Bon service !', false);
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+  show('sHome'); renderHome();
+}
+$('myCloseBtn').onclick = () => { renderChoice('arrivee'); show('sChoice'); };
 $('noClose').onclick = async () => {
+  if (choiceMode === 'arrivee') return chooseClosing(null);
   try { punchToast(await punchMe()); show('sHome'); renderHome(); }
   catch (e) { show('sHome'); renderHome(); $('homeErr').textContent = errText(e); }
 };
@@ -741,7 +782,7 @@ async function toggleTask(k) {
     await setDoc(ref('checklists', id), { date: closing.date, type: closing.type, majLe: serverTimestamp(), faites: { [k]: val } }, { merge: true });
   } catch (e) { toast('Pas enregistré', errText(e), true); }
 }
-$('clBack').onclick = () => { closeChecklist(); renderChoice(); show('sChoice'); };
+$('clBack').onclick = () => { closeChecklist(); show('sHome'); renderHome(); };
 $('finish').onclick = () => { renderFinish(); show('sFinish'); };
 
 /* ---------- 6. Validation ---------- */
