@@ -242,6 +242,9 @@
   .w .ws { font-size:13px; font-style:italic; color:var(--muted); line-height:1.3; }
   .w.warn { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold); }
   .w.warn .wi { background:var(--gold); } .w.warn .wi svg { stroke:#fff; }
+  .w .wbar { width:100%; height:4px; border-radius:2px; background:var(--fill); margin-top:8px; overflow:hidden; }
+  .w .wbar i { display:block; height:100%; width:0; background:var(--gold); border-radius:2px; transition:width .4s; }
+  .w.full .wbar i { background:var(--ok); }
 </style>
 </head>
 <body>
@@ -286,6 +289,7 @@
 
     <h3>Aujourd'hui</h3>
     <div class="widgets">
+      <button class="w wide" id="clWBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg></span><span class="wl">Ma checklist</span><span class="wv" id="wClV"></span><span class="ws" id="wClS"></span><span class="wbar"><i id="wClBar"></i></span></button>
       <div class="w static" id="myPosteRow"><span class="wi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></span><span class="wl">Mon poste</span><span class="wv" id="wPosteV"></span><span class="ws" id="wPosteS"></span></div>
       <button class="w" id="myCloseBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 12l2.2 2.2 4.8-4.7"/></svg></span><span class="wl">Ma fermeture</span><span class="wv" id="wCloseV"></span><span class="ws" id="wCloseS"></span></button>
       <button class="w" id="dlcBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></span><span class="wl">Contrôle DLC</span><span class="wv" id="wDlcV"></span><span class="ws" id="wDlcS"></span></button>
@@ -465,7 +469,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -761,6 +765,14 @@ function renderHome() {
   const myDate = s.open ? s.open.doc.date : dayKey(now);
   const aff = affectOf(me.uid, myDate);
   setW('wClose', aff === undefined ? 'À choisir' : aff === null ? 'Aucune' : aff, aff ? 'Checklist au départ' : aff === null ? 'Pas de fermeture ce soir' : 'Touche pour choisir', aff === undefined && !!s.open);
+  watchHomeChecklist(myDate, aff || '');
+  const st = aff ? homeChecklistStats(aff) : null;
+  if (!s.open) setW('wCl', aff ? 'Fermeture ' + aff : 'Pas encore en service', aff ? 'S’ouvre quand tu es pointé' : 'Pointe ton arrivée pour commencer');
+  else if (!aff) setW('wCl', aff === null ? 'Pas de fermeture' : 'À choisir', aff === null ? 'Rien à cocher ce soir' : 'Choisis ta fermeture pour voir tes tâches', aff === undefined);
+  else if (st) setW('wCl', st.done + ' / ' + st.total + (st.assigned ? ' de tes tâches' : ' tâches'), st.done === st.total ? 'Tout est coché ✓' : 'Fermeture ' + aff + ' · touche pour cocher', false);
+  else setW('wCl', 'Fermeture ' + aff, 'Chargement des tâches…');
+  $('wClBar').style.width = st && st.total ? Math.round(100 * st.done / st.total) + '%' : '0%';
+  $('clWBtn').classList.toggle('full', !!(st && st.total && st.done === st.total));
   const todo = dlcTodo();
   setW('wDlc', todo.length ? todo.length + ' zone' + (todo.length > 1 ? 's' : '') : 'Fait ✓', todo.length ? 'à contrôler : ' + todo.join(', ') : 'Tout est contrôlé', todo.length > 0);
   setW('wInv', 'Compter', 'Premix et produits maison');
@@ -903,9 +915,41 @@ $('noClose').onclick = async () => {
 };
 $('choiceBack').onclick = () => { show('sHome'); renderHome(); };
 
+/* ---------- Widget « Ma checklist » (progression en direct, sans attendre le départ) ---------- */
+let homeCl = { key: '', faites: {}, blocs: {}, unsubs: [] };
+function watchHomeChecklist(date, type) {
+  const key = type ? date + '_' + slug(type) : '';
+  if (key === homeCl.key) return;
+  homeCl.unsubs.forEach(u => u());
+  homeCl = { key, faites: {}, blocs: {}, unsubs: [] };
+  if (!key) return;
+  homeCl.unsubs.push(onSnapshot(ref('checklists', key), snap => { homeCl.faites = (snap.data() || {}).faites || {}; if (screen === 'sHome') renderHome(); }));
+  homeCl.unsubs.push(onSnapshot(ref('repartitions', key), snap => {
+    homeCl.blocs = {}; ((snap.data() || {}).blocs || []).forEach(b => { if (b.prenom) homeCl.blocs[b.bloc] = b.prenom; });
+    if (screen === 'sHome') renderHome();
+  }));
+}
+function homeChecklistStats(type) {
+  const t = (reglages.types || []).find(x => x.type === type);
+  if (!t) return null;
+  const assigned = Object.keys(homeCl.blocs).length > 0;
+  const mine = t.taches.filter(x => !assigned || !homeCl.blocs[x.rubrique] || homeCl.blocs[x.rubrique] === me.prenom);
+  const done = mine.filter(x => homeCl.faites[hashKey(x.tache)]).length;
+  return { done, total: mine.length, assigned };
+}
+$('clWBtn').onclick = () => {
+  const s = stateOf(me.uid, new Date());
+  const aff = affectOf(me.uid, s.open ? s.open.doc.date : dayKey(new Date()));
+  if (!s.open) return toast('Pas encore en service', 'Pointe ton arrivée pour ouvrir ta checklist', true);
+  if (!aff) { renderChoice('arrivee'); return show('sChoice'); }
+  openChecklist(aff, 'service');
+};
+
 /* ---------- 5. Checklist partagée ---------- */
 let closing = null;   // { type, date, taches, blocs, faites, unsub }
-function openChecklist(type) {
+let clMode = 'depart';
+function openChecklist(type, mode) {
+  clMode = mode || 'depart';
   const s = stateOf(me.uid, new Date());
   if (!s.open) return;
   const t = (reglages.types || []).find(x => x.type === type);
@@ -918,6 +962,8 @@ function openChecklist(type) {
     if (screen === 'sCheck') renderChecklist();
   }));
   $('clTitle').textContent = 'Fermeture ' + type;
+  $('finish').hidden = clMode === 'service';
+  $('clBack').textContent = clMode === 'service' ? 'Retour à l’accueil' : 'Retour';
   show('sCheck');
   renderChecklist();
 }
@@ -929,9 +975,9 @@ const notDone = () => closing.taches.filter(t => !doneOf(t) && isMine(t)).map(t 
 
 function renderChecklist() {
   const all = closing.taches;
-  $('clSub').textContent = hasAssignment()
+  $('clSub').textContent = (clMode === 'service' ? 'Coche au fil du service. Au départ, il ne restera que la validation. ' : '') + (hasAssignment()
     ? 'Service du ' + frDate(closing.date) + '. Ton nom est noté sur chaque tâche que tu coches.'
-    : 'Pas de répartition ce soir : coche ce que tu fais, ton nom est noté sur chaque tâche.';
+    : 'Pas de répartition ce soir : coche ce que tu fais, ton nom est noté sur chaque tâche.');
   const group = list => {
     let html = '', rub = null;
     list.forEach(t => {
@@ -978,6 +1024,7 @@ async function toggleTask(k) {
   } catch (e) { toast('Pas enregistré', errText(e), true); }
 }
 $('clBack').onclick = () => { closeChecklist(); show('sHome'); renderHome(); };
+$('finish').hidden = false;
 $('finish').onclick = () => { renderFinish(); show('sFinish'); };
 
 /* ---------- 6. Validation ---------- */
