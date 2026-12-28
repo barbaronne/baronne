@@ -447,7 +447,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 13;
+const APP_VERSION = 14;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -1284,6 +1284,7 @@ function refreshInvValues() {
 
 /* ---------- 12. Postes du jour (managers) ---------- */
 const POSTES = [['office', 'Office'], ['salle', 'Salle'], ['bar', 'Bar']];
+const SANS_POSTE = ['arnaud'];   // personnes qui n'apparaissent pas dans la répartition des postes
 let postesDraft = {}, postesThen = false;
 async function openPostes(thenClosing) {
   postesThen = !!thenClosing;
@@ -1295,7 +1296,7 @@ async function openPostes(thenClosing) {
   const now = new Date();
   const planned = planning.map(p => p.prenom);
   const present = [...new Set(docs.map(d => d.uid))].filter(u => stateOf(u, now).open).map(u => (docs.find(d => d.uid === u) || {}).prenom).filter(Boolean);
-  const people = [...new Set([...planned, ...present, ...Object.keys(postes)])];
+  const people = [...new Set([...planned, ...present, ...Object.keys(postes)])].filter(p => !SANS_POSTE.includes(String(p).trim().toLowerCase()));
   const box = $('postesList'); box.innerHTML = '';
   if (!people.length) { box.innerHTML = '<div class="rows"><div class="row empty">Personne de prévu au planning aujourd’hui</div></div>'; }
   const rows = document.createElement('div'); rows.className = 'rows';
