@@ -268,6 +268,14 @@
   #sHome h3.fold::after { content:""; width:8px; height:8px; border-right:1.5px solid var(--gold); border-bottom:1.5px solid var(--gold); transform:rotate(45deg); transition:transform .2s; margin:0 6px 4px 0; }
   #sHome h3.fold.closed::after { transform:rotate(-45deg); margin-bottom:0; }
   #sHome h3.fold.closed { opacity:.75; }
+  /* Stock */
+  .remsum { margin-bottom:14px; } .remsum .task { padding:12px 0; } .qn { font-family:var(--sans); font-size:13px; color:var(--gold-ink); }
+  .irow.low { background:color-mix(in srgb, var(--stop) 7%, transparent); }
+  .cavein { display:flex; gap:6px; } .cavein label { display:flex; flex-direction:column; align-items:center; font-family:var(--sans); font-size:9px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); gap:3px; }
+  .cavein input { width:54px; height:36px; text-align:center; font-family:var(--serif); font-size:17px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
+  .acch .ac.warn { color:var(--stop); }
+  .step.big { justify-content:flex-start; } .step.big input { width:80px; }
+  .row .nm { flex:1; font-size:15px; }
 </style>
 </head>
 <body>
@@ -317,6 +325,13 @@
       <button class="w" id="myCloseBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6v2.5H9zM8.5 12l2.2 2.2 4.8-4.7"/></svg></span><span class="wl">Ma fermeture</span><span class="wv" id="wCloseV"></span><span class="ws" id="wCloseS"></span></button>
       <button class="w" id="dlcBtn"><span class="wi"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/></svg></span><span class="wl">Contrôle DLC</span><span class="wv" id="wDlcV"></span><span class="ws" id="wDlcS"></span></button>
       <button class="w" id="invBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M10 3h4v3.2l1.6 2.6V19a2 2 0 0 1-2 2h-3.2a2 2 0 0 1-2-2V8.8L10 6.2z"/><path d="M8.4 13.5h7.2"/></svg></span><span class="wl">Inventaire</span><span class="wv" id="wInvV"></span><span class="ws" id="wInvS"></span></button>
+    </div>
+
+    <h3>Stock</h3>
+    <div class="widgets">
+      <button class="w wide" id="remBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M12 20V5M6.5 10.5L12 5l5.5 5.5"/><path d="M4 20h16"/></svg></span><span class="wl">Remontée de cave</span><span class="wv" id="wRemV"></span><span class="ws" id="wRemS"></span></button>
+      <button class="w" id="caveBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M8 20v-6h8v6M8 17h8"/></svg></span><span class="wl">Stock cave</span><span class="wv" id="wCaveV"></span><span class="ws" id="wCaveS"></span></button>
+      <button class="w" id="perteBtn"><span class="wi"><svg viewBox="0 0 24 24"><path d="M7 3h10l-1.5 8a3.5 3.5 0 0 1-7 0z"/><path d="M12 14.5V20M8.5 20h7M5 5l14 14"/></svg></span><span class="wl">Pertes et casse</span><span class="wv" id="wPerteV"></span><span class="ws" id="wPerteS"></span></button>
     </div>
 
     <h3>Planning</h3>
@@ -430,6 +445,42 @@
   </section>
   <div class="sheet" id="codeSheet" hidden><div class="sheetin"><div class="rt" id="codeFor"></div><div class="codes" id="codeList"></div><button class="link" id="codeCancel">Annuler</button></div></div>
 
+  <!-- 16. Remontée de cave -->
+  <section id="sRem" hidden>
+    <h2 class="title">Remontée de cave</h2>
+    <div class="seg s2" id="remZones"><button data-z="Bar">Bar</button><button data-z="Office">Office</button></div>
+    <p class="sub" id="remInfo"></p>
+    <div id="remSummary"></div>
+    <div class="invtools"><button class="mini" id="remIdeal">Régler le stock idéal</button></div>
+    <div id="remList"></div>
+    <div class="sticky"><button class="punch out slim" id="remDone"><b>Terminer la remontée</b></button></div>
+    <button class="link" id="remBack">Retour</button>
+  </section>
+  <!-- 17. Stock cave -->
+  <section id="sCave" hidden>
+    <h2 class="title">Stock cave</h2>
+    <div class="seg s2" id="caveTabs"><button data-v="commander">À commander</button><button data-v="tout">Tout le stock</button></div>
+    <p class="sub" id="caveInfo"></p>
+    <div id="caveList"></div>
+    <button class="link" id="caveBack">Retour</button>
+  </section>
+  <!-- 18. Pertes et casse -->
+  <section id="sPerte" hidden>
+    <h2 class="title">Pertes et casse</h2>
+    <div class="card form">
+      <label>Quoi ?</label><select id="pfProd"></select>
+      <label>Combien ?</label><div class="step big"><button data-d="-1">−</button><input type="number" id="pfQte" value="1" min="0" step="any" inputmode="decimal"><button data-d="1">+</button></div>
+      <label>Pourquoi ?</label>
+      <div class="seg s4" id="pfMotif"><button data-m="Casse" class="on">Casse</button><button data-m="Périmé">Périmé</button><button data-m="Offert">Offert</button><button data-m="Erreur">Erreur</button></div>
+      <label>Commentaire (facultatif)</label><textarea id="pfCom" rows="2"></textarea>
+    </div>
+    <p class="err" id="pfErr"></p>
+    <button class="punch out slim" id="pfSend"><b>Enregistrer la perte</b></button>
+    <h3>Dernières pertes</h3>
+    <div class="rows" id="pfList"></div>
+    <button class="link" id="pfBack">Retour</button>
+  </section>
+
   <!-- 15. Tableau des tâches hebdomadaires -->
   <section id="sTac" hidden>
     <h2 class="title">Tâches de la semaine</h2>
@@ -506,9 +557,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
-  onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -550,7 +601,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -685,6 +736,7 @@ onAuthStateChanged(auth, async user => {
   $('mgrTools').hidden = !isManager();
   show('sHome');
   listen();
+  remListen();
   setupNotifs();
 });
 
@@ -811,6 +863,16 @@ function renderHome() {
     if (!weekTac || !weekTac.publie) setW('wTac', 'Semaine ' + semaineAB(mondayOf(now)), isManager() ? 'Tableau pas encore publié · touche pour le faire' : 'Tableau pas encore publié', isManager());
     else if (today.length) setW('wTac', left.length ? 'Aujourd’hui : ' + left.join(' + ') : 'Aujourd’hui : fait ✓', left.length ? left.map(n => (tacOf(n) || {}).t).filter(Boolean).slice(0, 2).join(' · ') : 'Bravo, tes tâches du jour sont faites', left.length > 0);
     else setW('wTac', 'Semaine ' + semaineAB(mondayOf(now)), week ? week + ' tâche' + (week > 1 ? 's' : '') + ' pour toi cette semaine' : 'Rien pour toi aujourd’hui');
+  }
+  {
+    const dz = remOpen[postes[me.prenom] === 'office' ? 'Office' : 'Bar'] || remOpen.Bar || remOpen.Office;
+    if (dz) { const z = dz.zone; const items = remItems(z); const n = items.filter(it => { const ep = (dz.enPlace || {})[it.key]; const id = Number(((remIdealDoc[z] || {})[it.key]) || 0); return ep !== undefined && id && id - ep > 0; }).length; const done = Object.keys(dz.remonte || {}).length;
+      setW('wRem', 'En cours · ' + z, n ? done + ' / ' + n + ' remontés' : 'Compte ce qu’il reste en place', n > done); }
+    else setW('wRem', 'À faire', 'Compter le bar ou l’office, puis remonter');
+    const low = allCaveItems().filter(isLow).length;
+    setW('wCave', low ? low + ' bas' : 'OK', low ? 'à commander' : 'Rien à commander', low > 0 && isManager());
+    const today = pertes.filter(p => p.date === dayKey(now)).length;
+    setW('wPerte', today ? String(today) : '+', today ? 'déclarée' + (today > 1 ? 's' : '') + ' aujourd’hui' : 'Déclarer une casse');
   }
   setW('wPoste', POSTE[postes[me.prenom]] || '—', postes[me.prenom] ? 'Attribué par le manager' : 'Pas encore attribué');
   const myDate = s.open ? s.open.doc.date : dayKey(now);
@@ -1602,6 +1664,198 @@ $('planPublish').onclick = async () => {
   await savePlan({ publie: true, publieLe: new Date().toISOString() });
   ping();
   toast('Planning publié', 'L’équipe reçoit une notification', false);
+};
+
+/* ---------- 16. Remontée de cave ---------- */
+let remCat = { zones: {} }, remIdealDoc = {}, remCave = {}, remOpen = {}, remZone = 'Bar', remEditIdeal = false, remUnsubs = [];
+try { remZone = localStorage.getItem('rem_zone') || 'Bar'; } catch (e) {}
+const remItems = z => ((remCat.zones || {})[z] || []);
+const idealOf = (z, k) => Number(((remIdealDoc[z] || {})[k]) || 0);
+function remListen() {
+  if (remUnsubs.length) return;
+  remUnsubs.push(onSnapshot(ref('reglages', 'remontee'), s => { remCat = s.data() || { zones: {} }; refreshRem(); }));
+  remUnsubs.push(onSnapshot(ref('reglages', 'stockIdeal'), s => { remIdealDoc = s.data() || {}; refreshRem(); }));
+  remUnsubs.push(onSnapshot(ref('stock', 'cave'), s => { remCave = s.data() || {}; refreshRem(); }));
+  remUnsubs.push(onSnapshot(query(col('pertes'), where('date', '>=', addDays(dayKey(new Date()), -7))), snap => { pertes = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (screen === 'sPerte') renderPertes(); if (screen === 'sHome') renderHome(); }));
+  remUnsubs.push(onSnapshot(query(col('remontees'), where('statut', '==', 'ouverte')), s => {
+    remOpen = {}; s.docs.forEach(d => { remOpen[d.data().zone] = { id: d.id, ...d.data() }; }); refreshRem();
+  }));
+}
+function refreshRem() { if (screen === 'sRem') renderRem(); else if (screen === 'sCave') renderCave(); else if (screen === 'sHome') renderHome(); }
+$('remBtn').onclick = () => { remListen(); remEditIdeal = false; show('sRem'); renderRem(); };
+$('remBack').onclick = () => { show('sHome'); renderHome(); };
+$('remZones').querySelectorAll('button').forEach(b => b.onclick = () => { remZone = b.dataset.z; try { localStorage.setItem('rem_zone', remZone); } catch (e) {} remEditIdeal = false; renderRem(); });
+$('remIdeal').onclick = () => { remEditIdeal = !remEditIdeal; renderRem(); };
+const remDoc = () => remOpen[remZone] || null;
+const enPlaceOf = k => { const d = remDoc(); const v = d && d.enPlace ? d.enPlace[k] : undefined; return v === undefined || v === null || v === '' ? null : Number(v); };
+const aRemonter = it => { const ep = enPlaceOf(it.key), id = idealOf(remZone, it.key); return ep === null || !id ? 0 : Math.max(0, id - ep); };
+function renderRem() {
+  $('remZones').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.z === remZone));
+  const items = remItems(remZone), d = remDoc(), mgr = isManager();
+  $('remIdeal').hidden = !mgr; $('remIdeal').textContent = remEditIdeal ? 'Terminer le réglage' : 'Régler le stock idéal';
+  $('remDone').parentElement.hidden = remEditIdeal || !d;
+  if (!items.length) { $('remInfo').textContent = 'Chargement des produits…'; $('remList').innerHTML = ''; $('remSummary').innerHTML = ''; return; }
+  const sansIdeal = items.filter(it => !idealOf(remZone, it.key)).length;
+  if (remEditIdeal) $('remInfo').textContent = 'Mets pour chaque produit le nombre de bouteilles à avoir au ' + remZone.toLowerCase() + '. C’est enregistré tout seul.';
+  else if (!d) $('remInfo').textContent = 'Compte ce qui reste au ' + remZone.toLowerCase() + ' : l’appli calcule ce qu’il faut remonter.' + (sansIdeal === items.length ? ' Un manager doit d’abord régler le stock idéal.' : '');
+  else $('remInfo').textContent = 'Commencée par ' + (d.par || '?') + (ts(d.creeLe) ? ' à ' + hhmm(ts(d.creeLe)) : '') + '. Tout le monde peut compter en même temps.';
+  // Résumé « à remonter »
+  const sum = $('remSummary'); sum.innerHTML = '';
+  if (d && !remEditIdeal) {
+    const todo = items.filter(it => aRemonter(it) > 0);
+    const card = document.createElement('div'); card.className = 'card remsum';
+    card.innerHTML = '<div class="rt">À remonter · ' + todo.length + ' référence' + (todo.length > 1 ? 's' : '') + '</div>';
+    if (!todo.length) card.innerHTML += '<p class="sub left">Rien pour l’instant. Compte les produits ci-dessous.</p>';
+    todo.forEach(it => {
+      const done = !!(d.remonte || {})[it.key];
+      const b = document.createElement('button'); b.className = 'task' + (done ? ' done' : '');
+      b.innerHTML = '<span class="box"></span><span class="tx"><b class="qn">' + aRemonter(it) + ' ×</b> <span class="tt"></span><small></small></span>';
+      b.querySelector('.tt').textContent = it.nom; b.querySelector('small').textContent = done ? 'Remonté par ' + (d.remonte[it.key].par || '') : it.format;
+      b.onclick = () => setDoc(ref('remontees', d.id), { majLe: serverTimestamp(), remonte: { [it.key]: done ? deleteField() : { par: me.prenom, a: hhmm(new Date()), qte: aRemonter(it) } } }, { merge: true });
+      card.append(b);
+    });
+    sum.append(card);
+  }
+  const box = $('remList'); box.innerHTML = '';
+  if (!d && !remEditIdeal) {
+    const b = document.createElement('button'); b.className = 'punch in slim'; b.innerHTML = '<b>Commencer la remontée ' + remZone + '</b>';
+    b.onclick = async () => { await addDoc(col('remontees'), { zone: remZone, statut: 'ouverte', par: me.prenom, date: serviceDay(new Date()), enPlace: {}, remonte: {}, creeLe: serverTimestamp(), majLe: serverTimestamp() }); };
+    box.append(b);
+    return;
+  }
+  [...new Set(items.map(x => x.cat))].forEach(cat => {
+    const list = items.filter(x => x.cat === cat), key = 'rem|' + remZone + '|' + cat;
+    const wrap = document.createElement('div'); wrap.className = 'acc' + (invOpen[key] ? ' open' : '');
+    const head = document.createElement('button'); head.className = 'acch';
+    head.innerHTML = '<span class="an"></span><span class="ac"></span><span class="chev"></span>';
+    head.querySelector('.an').textContent = cat;
+    const counted = list.filter(it => remEditIdeal ? idealOf(remZone, it.key) : enPlaceOf(it.key) !== null).length;
+    head.querySelector('.ac').textContent = counted + ' / ' + list.length; head.querySelector('.ac').classList.toggle('full', counted === list.length);
+    head.onclick = () => { invOpen[key] = !invOpen[key]; saveOpen(); wrap.classList.toggle('open', invOpen[key]); };
+    const body = document.createElement('div'); body.className = 'accb';
+    list.forEach(it => {
+      const r = document.createElement('div'); r.className = 'irow';
+      r.innerHTML = '<div class="in"><b></b><small></small></div><div class="step"><button data-d="-1">−</button><input type="number" inputmode="decimal" step="any" min="0" placeholder="–"><button data-d="1">+</button></div>';
+      r.querySelector('b').textContent = it.nom;
+      const inp = r.querySelector('input'), sm = r.querySelector('small');
+      const cur = remEditIdeal ? (idealOf(remZone, it.key) || '') : (enPlaceOf(it.key) ?? '');
+      inp.value = cur;
+      const upd = () => { sm.textContent = remEditIdeal ? it.format + ' · stock idéal' : it.format + ' · idéal ' + (idealOf(remZone, it.key) || '?') + (aRemonter(it) ? ' · à remonter : ' + aRemonter(it) : ''); };
+      upd();
+      let timer = null;
+      const save = v => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          try {
+            if (remEditIdeal) await setDoc(ref('reglages', 'stockIdeal'), { [remZone]: { [it.key]: v === '' ? deleteField() : v } }, { merge: true });
+            else await setDoc(ref('remontees', remDoc().id), { majLe: serverTimestamp(), enPlace: { [it.key]: v === '' ? deleteField() : v } }, { merge: true });
+          } catch (e) { toast('Pas enregistré', errText(e), true); }
+        }, 500);
+      };
+      inp.oninput = () => save(inp.value === '' ? '' : Math.max(0, Number(inp.value)));
+      r.querySelectorAll('.step button').forEach(b => b.onclick = () => { const n = Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.d)); inp.value = n; save(n); });
+      body.append(r);
+    });
+    wrap.append(head, body); box.append(wrap);
+  });
+}
+/** Fin de remontée : les quantités cochées « remonté » sortent du stock cave. */
+$('remDone').onclick = async () => {
+  const d = remDoc(); if (!d) return;
+  const rem = d.remonte || {}, keys = Object.keys(rem);
+  if (!keys.length && !confirm('Rien n’est coché « remonté ». Terminer quand même ?')) return;
+  try {
+    const items = remItems(remZone), stocks = {}, noms = {};
+    keys.forEach(k => { stocks[k] = increment(-Number(rem[k].qte || 0)); const it = items.find(x => x.key === k); if (it) noms[k] = it.nom; });
+    if (keys.length) await setDoc(ref('stock', 'cave'), { stocks, noms, majLe: serverTimestamp() }, { merge: true });
+    await updateDoc(ref('remontees', d.id), { statut: 'terminee', finiePar: me.prenom, finieLe: serverTimestamp(), majLe: serverTimestamp() });
+    ping();
+    toast('Remontée terminée', keys.length + ' référence' + (keys.length > 1 ? 's' : '') + ' sortie' + (keys.length > 1 ? 's' : '') + ' de la cave', false);
+  } catch (e) { toast('Erreur', errText(e), true); }
+};
+
+/* ---------- 17. Stock cave ---------- */
+let caveView = 'commander';
+$('caveBtn').onclick = () => { remListen(); show('sCave'); renderCave(); };
+$('caveBack').onclick = () => { show('sHome'); renderHome(); };
+$('caveTabs').querySelectorAll('button').forEach(b => b.onclick = () => { caveView = b.dataset.v; renderCave(); });
+const allCaveItems = () => { const m = {}; ['Bar', 'Office'].forEach(z => remItems(z).forEach(it => { if (!m[it.key]) m[it.key] = it; })); return Object.values(m); };
+const caveStock = k => { const v = (remCave.stocks || {})[k]; return typeof v === 'number' ? v : null; };
+const caveSeuil = k => Number((remCave.seuils || {})[k] || 0);
+const isLow = it => caveSeuil(it.key) > 0 && caveStock(it.key) !== null && caveStock(it.key) <= caveSeuil(it.key);
+function renderCave() {
+  $('caveTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === caveView));
+  const items = allCaveItems(), mgr = isManager(), low = items.filter(isLow);
+  const box = $('caveList'); box.innerHTML = '';
+  if (caveView === 'commander') {
+    $('caveInfo').textContent = low.length ? low.length + ' produit' + (low.length > 1 ? 's' : '') + ' sous le seuil en cave.' : 'Rien à commander pour l’instant.';
+    const rows = document.createElement('div'); rows.className = 'rows';
+    low.forEach(it => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span class="nm"></span><span class="t warn"></span>'; r.querySelector('.nm').textContent = it.nom; r.querySelector('.t').textContent = caveStock(it.key) + ' / seuil ' + caveSeuil(it.key); rows.append(r); });
+    if (low.length) box.append(rows);
+    return;
+  }
+  $('caveInfo').textContent = mgr ? 'Compte la cave et règle les seuils d’alerte. Les remontées font baisser le stock toutes seules.' : 'Stock de la cave (mis à jour par les remontées).';
+  [...new Set(items.map(x => x.cat))].forEach(cat => {
+    const list = items.filter(x => x.cat === cat), key = 'cave|' + cat;
+    const wrap = document.createElement('div'); wrap.className = 'acc' + (invOpen[key] ? ' open' : '');
+    const head = document.createElement('button'); head.className = 'acch';
+    head.innerHTML = '<span class="an"></span><span class="ac"></span><span class="chev"></span>';
+    head.querySelector('.an').textContent = cat;
+    const nl = list.filter(isLow).length; head.querySelector('.ac').textContent = nl ? nl + ' bas' : ''; head.querySelector('.ac').classList.toggle('warn', nl > 0);
+    head.onclick = () => { invOpen[key] = !invOpen[key]; saveOpen(); wrap.classList.toggle('open', invOpen[key]); };
+    const body = document.createElement('div'); body.className = 'accb';
+    list.forEach(it => {
+      const r = document.createElement('div'); r.className = 'irow' + (isLow(it) ? ' low' : '');
+      r.innerHTML = '<div class="in"><b></b><small></small></div>' + (mgr ? '<div class="cavein"><label>Cave<input type="number" class="cs" inputmode="decimal" min="0" step="any" placeholder="–"></label><label>Seuil<input type="number" class="se" inputmode="decimal" min="0" step="any" placeholder="–"></label></div>' : '<div class="tnum"></div>');
+      r.querySelector('b').textContent = it.nom;
+      r.querySelector('small').textContent = it.format + (isLow(it) ? ' · à commander' : '');
+      if (mgr) {
+        const cs = r.querySelector('.cs'), se = r.querySelector('.se');
+        cs.value = caveStock(it.key) ?? ''; se.value = caveSeuil(it.key) || '';
+        const sv = (field, v) => setDoc(ref('stock', 'cave'), { [field]: { [it.key]: v === '' ? deleteField() : Number(v) }, noms: { [it.key]: it.nom }, majLe: serverTimestamp() }, { merge: true }).then(ping).catch(e => toast('Pas enregistré', errText(e), true));
+        cs.onchange = () => sv('stocks', cs.value); se.onchange = () => sv('seuils', se.value);
+      } else r.querySelector('.tnum').textContent = caveStock(it.key) ?? '–';
+      body.append(r);
+    });
+    wrap.append(head, body); box.append(wrap);
+  });
+}
+
+/* ---------- 18. Pertes et casse ---------- */
+let pfMotif = 'Casse', pertes = [], pertesUnsub = null;
+$('pfMotif').querySelectorAll('button').forEach(b => b.onclick = () => { pfMotif = b.dataset.m; $('pfMotif').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('#sPerte .step button').forEach(b => b.onclick = () => { $('pfQte').value = Math.max(0, (Number($('pfQte').value) || 0) + Number(b.dataset.d)); });
+$('perteBtn').onclick = () => {
+  remListen();
+  const opts = ['<option value="">Choisis un produit</option>', '<optgroup label="Verrerie">' + ['Verre Lehmann Dubai', 'Verre Lehmann Rio', 'Verre Lehmann London', 'Verre Lehmann New York', 'Verre Lehmann Paris', 'Verre à spritz', 'Verre ballon', 'Verre à vin', 'Verre à Bordeaux', 'Verre à eau', 'Shot', 'Tasse à café', 'Tasse à thé', 'Carafe'].map(n => '<option>' + n + '</option>').join('') + '</optgroup>'];
+  const cats = {}; allCaveItems().forEach(it => (cats[it.cat] = cats[it.cat] || []).push(it.nom));
+  Object.keys(cats).forEach(c => opts.push('<optgroup label="' + esc(c) + '">' + cats[c].map(n => '<option>' + esc(n) + '</option>').join('') + '</optgroup>'));
+  (invCat.items || []).length && opts.push('<optgroup label="Premix et maison">' + invCat.items.map(x => '<option>' + esc(x.name) + '</option>').join('') + '</optgroup>');
+  opts.push('<option>Autre (préciser en commentaire)</option>');
+  $('pfProd').innerHTML = opts.join(''); $('pfQte').value = 1; $('pfCom').value = ''; $('pfErr').textContent = '';
+  show('sPerte'); renderPertes();
+};
+$('pfBack').onclick = () => { show('sHome'); renderHome(); };
+function renderPertes() {
+  const box = $('pfList'); box.innerHTML = '';
+  pertes.slice().sort((a, b) => (ts(b.le) || 0) - (ts(a.le) || 0)).slice(0, 15).forEach(p => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="nm"></span><span class="t"></span>';
+    r.querySelector('.nm').textContent = p.qte + ' × ' + p.produit + ' · ' + p.motif;
+    r.querySelector('.t').textContent = p.par + ' ' + frDate(p.date);
+    box.append(r);
+  });
+  if (!box.children.length) box.innerHTML = '<div class="row empty">Aucune perte cette semaine</div>';
+}
+$('pfSend').onclick = async () => {
+  const produit = $('pfProd').value, qte = Number($('pfQte').value);
+  if (!produit) return $('pfErr').textContent = 'Choisis le produit.';
+  if (!qte) return $('pfErr').textContent = 'Indique la quantité.';
+  try {
+    await addDoc(col('pertes'), { produit, qte, motif: pfMotif, commentaire: $('pfCom').value.trim(), par: me.prenom, uid: me.uid, date: dayKey(new Date()), le: serverTimestamp(), majLe: serverTimestamp() });
+    toast('Perte enregistrée', qte + ' × ' + produit, false);
+    $('pfQte').value = 1; $('pfCom').value = '';
+  } catch (e) { $('pfErr').textContent = errText(e); }
 };
 
 /* ---------- 15. Tableau des tâches hebdomadaires ---------- */
