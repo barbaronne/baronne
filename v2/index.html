@@ -281,10 +281,22 @@
   .seuil input { width:50px; height:36px; text-align:center; font-family:var(--serif); font-size:17px; border:1px solid color-mix(in srgb, var(--stop) 40%, transparent); border-radius:4px; background:var(--bg); color:var(--ink); }
   .card.form input[type=text] { width:100%; font-family:var(--serif); font-size:17px; padding:11px 12px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); margin-top:0; }
   #npCatNew { margin-top:8px !important; }
+  .zchips { display:flex; gap:5px; flex-wrap:wrap; margin-top:6px; }
+  .zc { border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:12px; padding:4px 10px 3px; font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .zc.on { background:var(--gold); border-color:var(--gold); color:#fff; }
+  .prodrow { align-items:flex-start; } .prodrow .del { color:var(--stop); border-color:color-mix(in srgb, var(--stop) 45%, transparent); margin-top:2px; }
+  .addz { margin:0 0 12px; }
+  .rmz { flex:0 0 26px; width:26px; height:26px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--stop); font-size:16px; line-height:1; cursor:pointer; padding:0; }
+  .search { width:100%; font-family:var(--serif); font-size:17px; padding:11px 12px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--ink); margin:10px 0; -webkit-appearance:none; }
+  #zpList { max-height:45vh; overflow:auto; }
+  .topback { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:max(10px, calc(50% - 230px + 6px)); z-index:7; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .topback svg { width:20px; height:20px; fill:none; stroke:var(--gold-ink); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .topback:active { background:var(--fill); }
 </style>
 </head>
 <body>
 <main>
+  <button class="topback" id="topBack" hidden aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="top">
     <svg class="logo" viewBox="0 0 454.15 45.51" role="img" aria-label="Baronne"><path d="M11.02,27.24v8.03h19.69c5.12,0,6.85-1.26,6.85-4.02s-1.5-4.02-6.85-4.02H11.02ZM11.02,10.24v7.56h18.11c3.46,0,4.8-1.57,4.8-3.86s-1.34-3.7-4.72-3.7H11.02ZM0,44.72V.79h29.21c10.86,0,16.45,2.84,16.45,13.15,0,3.15-1.89,5.83-3.94,7.01,4.33.71,7.64,5.35,7.64,10.31,0,9.21-4.17,13.46-18.66,13.46H0Z"/><path d="M85.98,17.56l6.77,10.87h-13.62l6.85-10.87ZM85.98,0l-29.29,44.72h12.28l4.25-6.85h25.43l4.25,6.85h12.36L85.98,0Z"/><path d="M137.79,10.24v11.1h17.17c6.3,0,7.56-3.54,7.56-5.59s-1.26-5.51-7.56-5.51h-17.17ZM161.96,44.72l-9.76-13.94h-14.41v13.94h-11.1V.79h31.1c12.52,0,16.3,9.37,16.3,14.96,0,4.25-2.6,10.55-10.08,13.46l10.71,15.51h-12.75Z"/><path d="M218.81,9.37c-11.73,0-20.16,5.28-20.16,13.38s8.5,13.38,20.16,13.38,20.31-5.2,20.31-13.38-8.58-13.38-20.31-13.38M218.81,45.51c-19.6,0-31.97-9.53-31.97-22.75S199.28,0,218.81,0s32.12,9.53,32.12,22.75-11.81,22.75-32.12,22.75"/><polygon points="266.29 0 266.29 44.72 277.39 44.72 277.39 18.9 319.43 45.51 319.43 .79 308.33 .79 308.33 27.32 266.29 0"/><polygon points="337.86 0 337.86 44.72 348.96 44.72 348.96 18.9 391 45.51 391 .79 379.9 .79 379.9 27.32 337.86 0"/><polygon points="409.43 .79 409.43 44.72 454.15 44.72 454.15 35.27 420.53 35.27 420.53 27.01 448.09 27.01 448.09 17.56 420.53 17.56 420.53 10.16 454.15 10.16 454.15 .79 409.43 .79"/></svg>
     <div class="meta"><span id="date"></span><i></i><span class="clock" id="clock"></span><i></i><span class="test">Test</span></div>
@@ -470,6 +482,12 @@
     <div id="caveList"></div>
     <button class="link" id="caveBack">Retour</button>
   </section>
+  <div class="sheet" id="zpSheet" hidden><div class="sheetin"><div class="rt" id="zpFor"></div>
+    <input type="search" id="zpSearch" class="search" placeholder="Chercher un produit…">
+    <div class="rows" id="zpList"></div>
+    <button class="ghost" id="zpNew">Créer un nouveau produit</button>
+    <button class="link" id="zpClose">Fermer</button></div></div>
+
   <!-- 19. Produits (réservé à l'administrateur) -->
   <section id="sProd" hidden>
     <h2 class="title">Produits</h2>
@@ -478,11 +496,12 @@
       <label>Format</label><input type="text" id="npFormat" placeholder="70 cl, 75 cl, 33 cl…">
       <label>Catégorie</label><select id="npCat"></select>
       <input type="text" id="npCatNew" placeholder="Nom de la nouvelle catégorie" hidden>
+      <label>Zones</label><div class="zchips" id="npZones"></div>
     </div>
     <p class="err" id="npErr"></p>
     <button class="punch in slim" id="npAdd"><b>Ajouter le produit</b></button>
     <h3>Tous les produits</h3>
-    <p class="sub left">Touche « Retirer » pour enlever un produit des listes (remontée, stock). Tu peux le remettre quand tu veux.</p>
+    <p class="sub left">Touche une zone pour l’activer ou la retirer pour ce produit. « Supprimer » enlève le produit de partout.</p>
     <div id="prodList"></div>
     <button class="link" id="prodBack">Retour</button>
   </section>
@@ -582,7 +601,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -626,7 +645,7 @@ const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 const $ = id => document.getElementById(id);
 const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan', 'sDem', 'sConge', 'sEch', 'sTac', 'sRem', 'sCave', 'sPerte', 'sProd'];
 let screen = 'loading';
-const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
+const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); $('topBack').hidden = ['loading', 'sNames', 'sHome'].includes(id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hashKey = s => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return 't' + h.toString(36); };
@@ -1695,13 +1714,27 @@ let remCat = { zones: {} }, remIdealDoc = {}, niveaux = {}, seuilsDoc = {}, prod
 try { remZone = localStorage.getItem('rem_zone') || 'Bar'; } catch (e) {}
 const isAdmin = () => !!(me && me.admin);
 /** Catalogue : produits des fichiers de remontée + produits ajoutés à la main − produits retirés. */
+let prodZones = {};
+const CAGE_DEFAUT = /^(coca-cola|coca-cola z[ée]ro)$/i;
+/** Zones par défaut d'un produit des fichiers : Bar / Office selon le fichier, Cave sauf vins et champagnes, Cage pour les eaux et le Coca. */
+function zonesDefaut(it, dans) {
+  const z = [];
+  if (dans.Bar) z.push('Bar');
+  if (dans.Office) z.push('Office');
+  if (/eaux min/i.test(it.cat || '') || CAGE_DEFAUT.test(it.nom || '')) z.push('Cage');
+  if (!/vin|champagne/i.test(it.cat || '')) z.push('Cave');
+  return z;
+}
 function catalogue() {
-  const m = {};
-  ['Bar', 'Office'].forEach(z => ((remCat.zones || {})[z] || []).forEach(it => { if (!m[it.key]) m[it.key] = it; }));
-  prodPerso.forEach(it => { m[it.key] = it; });
+  const m = {}, dans = {};
+  ['Bar', 'Office'].forEach(z => ((remCat.zones || {})[z] || []).forEach(it => { if (!m[it.key]) m[it.key] = Object.assign({}, it); (dans[it.key] = dans[it.key] || {})[z] = true; }));
+  Object.values(m).forEach(it => { it.zones = zonesDefaut(it, dans[it.key] || {}); });
+  prodPerso.forEach(it => { m[it.key] = Object.assign({ perso: true, zones: ['Bar', 'Office', 'Cave'] }, it); });
+  Object.values(m).forEach(it => { if (prodZones[it.key]) it.zones = prodZones[it.key]; });
   return Object.values(m).filter(it => !prodMasques.includes(it.key));
 }
-const remItems = z => catalogue();
+const inZone = (z, it) => (it.zones || []).includes(z);
+const remItems = z => catalogue().filter(it => inZone(z, it));
 const idealOf = (z, k) => Number(((remIdealDoc[z] || {})[k]) || 0);
 function remListen() {
   if (remUnsubs.length) return;
@@ -1710,6 +1743,7 @@ function remListen() {
   remUnsubs.push(onSnapshot(ref('reglages', 'seuils'), s => { seuilsDoc = s.data() || {}; refreshRem(); }));
   remUnsubs.push(onSnapshot(ref('reglages', 'produitsPerso'), s => { prodPerso = (s.data() || {}).items || []; refreshRem(); }));
   remUnsubs.push(onSnapshot(ref('reglages', 'produitsMasques'), s => { prodMasques = (s.data() || {}).keys || []; refreshRem(); }));
+  remUnsubs.push(onSnapshot(ref('reglages', 'produitsZones'), s => { prodZones = (s.data() || {}).zones || {}; refreshRem(); }));
   remUnsubs.push(onSnapshot(ref('stock', 'niveaux'), s => { niveaux = s.data() || {}; refreshRem(); }));
   remUnsubs.push(onSnapshot(doc(db, base), s => { etab = s.data() || {}; $('perteBtn').hidden = !((etab.modules || {}).pertes); }));
   remUnsubs.push(onSnapshot(query(col('pertes'), where('date', '>=', addDays(dayKey(new Date()), -7))), snap => { pertes = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (screen === 'sPerte') renderPertes(); if (screen === 'sHome') renderHome(); }));
@@ -1800,7 +1834,7 @@ $('remDone').onclick = async () => {
   try {
     const items = catalogue(), zone = {}, cave = {}, noms = {};
     Object.keys(d.enPlace || {}).forEach(k => { zone[k] = Number(d.enPlace[k]) + Number((rem[k] || {}).qte || 0); });
-    keys.forEach(k => { const it = items.find(x => x.key === k); if (!it || zoneHas('Cave', it)) cave[k] = increment(-Number(rem[k].qte || 0)); if (zone[k] === undefined) zone[k] = increment(Number(rem[k].qte || 0)); });
+    keys.forEach(k => { const it = items.find(x => x.key === k); if (it && inZone('Cave', it)) cave[k] = increment(-Number(rem[k].qte || 0)); if (zone[k] === undefined) zone[k] = increment(Number(rem[k].qte || 0)); });
     Object.keys(zone).forEach(k => { const it = items.find(x => x.key === k); if (it) noms[k] = it.nom; });
     await setDoc(ref('stock', 'niveaux'), { [d.zone]: zone, Cave: cave, noms, majLe: serverTimestamp() }, { merge: true });
     await updateDoc(ref('remontees', d.id), { statut: 'terminee', finiePar: me.prenom, finieLe: serverTimestamp(), majLe: serverTimestamp() });
@@ -1816,7 +1850,7 @@ $('caveBack').onclick = () => { show('sHome'); renderHome(); };
 $('caveTabs').querySelectorAll('button').forEach(b => b.onclick = () => { caveView = b.dataset.v; renderCave(); });
 const allCaveItems = () => catalogue();
 // La cave n'a ni vins ni champagnes (ils sont gérés ailleurs)
-const zoneHas = (z, it) => z !== 'Cave' || !/vin|champagne/i.test(it.cat || '');
+const zoneHas = (z, it) => inZone(z, it);
 const lvl = (z, k) => { const v = (niveaux[z] || {})[k]; return typeof v === 'number' ? v : null; };
 const totalStock = k => ZONES.reduce((t, z) => t + (lvl(z, k) || 0), 0);
 const known = k => ZONES.some(z => lvl(z, k) !== null);
@@ -1842,6 +1876,10 @@ function renderCave() {
     return;
   }
   const z = caveView, items = catalogue().filter(it => zoneHas(z, it));
+  if (admin) {
+    const add = document.createElement('button'); add.className = 'ghost addz'; add.textContent = '+ Ajouter un produit · ' + z;
+    add.onclick = () => openZoneAdd(z); box.append(add);
+  }
   $('caveInfo').textContent = (z === 'Cave' ? 'La cave baisse toute seule à chaque remontée (sans les vins et champagnes). ' : 'Mis à jour à chaque remontée. ') + (mgr ? 'Tu peux corriger un chiffre après un comptage.' : '') + (admin ? ' Seuil d\u2019alerte de la zone : toi seul.' : '');
   [...new Set(items.map(x => x.cat))].forEach(cat => {
     const list = items.filter(x => x.cat === cat), nl = list.filter(it => isLowZ(z, it)).length;
@@ -1850,6 +1888,9 @@ function renderCave() {
       const r = stepRow(it, sub, lvl(z, it.key), v => setDoc(ref('stock', 'niveaux'), { [z]: { [it.key]: v === '' ? deleteField() : v }, noms: { [it.key]: it.nom }, majLe: serverTimestamp() }, { merge: true }).then(ping), !mgr);
       if (isLowZ(z, it)) r.classList.add('low');
       if (admin) {
+        const x = document.createElement('button'); x.className = 'rmz'; x.title = 'Retirer de la zone'; x.textContent = '×';
+        x.onclick = () => { if (confirm('Retirer « ' + it.nom + ' » de la zone ' + z + ' ?')) setZone(it, z, false); };
+        r.prepend(x);
         const se = document.createElement('label'); se.className = 'seuil'; se.innerHTML = 'Seuil<input type="number" inputmode="decimal" min="0" step="any" placeholder="–">';
         const inp = se.querySelector('input'); inp.value = seuilOf(z, it.key) || '';
         inp.onchange = () => setDoc(ref('reglages', 'seuils'), { [z]: { [it.key]: inp.value === '' ? deleteField() : Number(inp.value) } }, { merge: true }).then(ping).catch(e => toast('Pas enregistré', errText(e), true));
@@ -1860,29 +1901,84 @@ function renderCave() {
   });
 }
 
+/* ---------- Ajouter / retirer un produit d'une zone (administrateur) ---------- */
+function setZone(it, z, on) {
+  const cur = it.zones || [];
+  const next = on ? [...new Set([...cur, z])] : cur.filter(x => x !== z);
+  return setDoc(ref('reglages', 'produitsZones'), { zones: { [it.key]: next } }, { merge: true }).then(() => toast(on ? 'Ajouté' : 'Retiré', it.nom + ' · ' + z, !on)).catch(e => toast('Refusé', errText(e), true));
+}
+let zpZone = 'Bar';
+function openZoneAdd(z) {
+  zpZone = z; $('zpFor').textContent = 'Ajouter au stock · ' + z; $('zpSearch').value = '';
+  renderZoneAdd(); $('zpSheet').hidden = false;
+}
+function renderZoneAdd() {
+  const q = $('zpSearch').value.trim().toLowerCase();
+  const list = catalogue().filter(it => !inZone(zpZone, it) && (!q || it.nom.toLowerCase().includes(q) || (it.cat || '').toLowerCase().includes(q))).slice(0, 60);
+  const box = $('zpList'); box.innerHTML = '';
+  list.forEach(it => {
+    const b = document.createElement('button'); b.className = 'row act';
+    b.innerHTML = '<span class="nm"></span><span class="t">+</span>'; b.querySelector('.nm').textContent = it.nom + (it.format ? ' · ' + it.format : '');
+    b.onclick = () => { setZone(it, zpZone, true); b.remove(); };
+    box.append(b);
+  });
+  if (!list.length) box.innerHTML = '<div class="row empty">Aucun produit trouvé. Crée-le avec le bouton ci-dessous.</div>';
+}
+$('zpSearch').oninput = renderZoneAdd;
+$('zpClose').onclick = () => { $('zpSheet').hidden = true; };
+$('zpSheet').onclick = e => { if (e.target.id === 'zpSheet') $('zpSheet').hidden = true; };
+$('zpNew').onclick = () => { $('zpSheet').hidden = true; npZones = [zpZone]; $('npNom').value = $('zpSearch').value; show('sProd'); renderProd(); };
+
 /* ---------- 19. Produits (administrateur) ---------- */
 $('prodBtn').onclick = () => { show('sProd'); renderProd(); };
 $('prodBack').onclick = () => { show('sCave'); renderCave(); };
 $('npCat').onchange = () => { $('npCatNew').hidden = $('npCat').value !== '__new'; };
+const ZSHORT = { Bar: 'Bar', Office: 'Office', Cage: 'Cage', Cave: 'Cave' };
+let npZones = ['Bar', 'Office', 'Cave'];
+function zoneChips(box, zones, onToggle) {
+  box.innerHTML = '';
+  ZONES.forEach(z => {
+    const b = document.createElement('button'); b.className = 'zc' + (zones.includes(z) ? ' on' : ''); b.textContent = ZSHORT[z];
+    b.onclick = e => { e.stopPropagation(); onToggle(z); };
+    box.append(b);
+  });
+}
 function renderProd() {
-  const all = {}; ['Bar', 'Office'].forEach(z => ((remCat.zones || {})[z] || []).forEach(it => { all[it.key] = it; })); prodPerso.forEach(it => { all[it.key] = Object.assign({ perso: true }, it); });
-  const items = Object.values(all), cats = [...new Set(items.map(x => x.cat))];
+  const items = catalogue().concat(prodMasques.length ? [] : []), cats = [...new Set(items.map(x => x.cat))];
   const cur = $('npCat').value;
   $('npCat').innerHTML = cats.map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__new">+ Nouvelle catégorie</option>';
   if (cur) $('npCat').value = cur;
+  zoneChips($('npZones'), npZones, z => { npZones = npZones.includes(z) ? npZones.filter(x => x !== z) : [...npZones, z]; renderProd(); });
   const box = $('prodList'); box.innerHTML = '';
   cats.forEach(cat => {
-    const list = items.filter(x => x.cat === cat), off = list.filter(x => prodMasques.includes(x.key)).length;
-    accordion(box, 'prod|' + cat, cat, list.length + ' produits' + (off ? ' · ' + off + ' retiré' + (off > 1 ? 's' : '') : ''), '', body => list.forEach(it => {
-      const masked = prodMasques.includes(it.key);
-      const r = document.createElement('div'); r.className = 'irow' + (masked ? ' notdue' : '');
-      r.innerHTML = '<div class="in"><b></b><small></small></div><button class="mini"></button>';
-      r.querySelector('b').textContent = it.nom; r.querySelector('small').textContent = it.format + (it.perso ? ' · ajouté à la main' : '');
-      const b = r.querySelector('button'); b.textContent = masked ? 'Remettre' : 'Retirer';
-      b.onclick = () => setDoc(ref('reglages', 'produitsMasques'), { keys: masked ? prodMasques.filter(k => k !== it.key) : [...prodMasques, it.key] }).catch(e => toast('Refusé', errText(e), true));
+    const list = items.filter(x => x.cat === cat);
+    accordion(box, 'prod|' + cat, cat, list.length + ' produit' + (list.length > 1 ? 's' : ''), '', body => list.forEach(it => {
+      const r = document.createElement('div'); r.className = 'irow prodrow';
+      r.innerHTML = '<div class="in"><b></b><small></small><div class="zchips"></div></div><button class="mini del">Supprimer</button>';
+      r.querySelector('b').textContent = it.nom; r.querySelector('small').textContent = (it.format || '') + (it.perso ? ' · ajouté dans l\u2019appli' : '');
+      zoneChips(r.querySelector('.zchips'), it.zones || [], z => {
+        const next = (it.zones || []).includes(z) ? it.zones.filter(x => x !== z) : [...(it.zones || []), z];
+        setDoc(ref('reglages', 'produitsZones'), { zones: { [it.key]: next } }, { merge: true }).catch(e => toast('Refusé', errText(e), true));
+      });
+      r.querySelector('.del').onclick = async () => {
+        if (!confirm('Supprimer « ' + it.nom + ' » de toutes les listes ?')) return;
+        try {
+          if (it.perso) await setDoc(ref('reglages', 'produitsPerso'), { items: prodPerso.filter(x => x.key !== it.key) });
+          else await setDoc(ref('reglages', 'produitsMasques'), { keys: [...prodMasques, it.key] });
+          toast('Produit supprimé', it.nom, true);
+        } catch (e) { toast('Refusé', errText(e), true); }
+      };
       body.append(r);
     }));
   });
+  // Produits supprimés des fichiers : on peut les remettre
+  if (prodMasques.length) {
+    const h = document.createElement('h3'); h.textContent = 'Produits supprimés'; box.append(h);
+    const rows = document.createElement('div'); rows.className = 'rows';
+    const all = {}; ['Bar', 'Office'].forEach(z => ((remCat.zones || {})[z] || []).forEach(it => { all[it.key] = it; }));
+    prodMasques.forEach(k => { const it = all[k]; if (!it) return; const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span class="nm"></span><button class="mini">Remettre</button>'; r.querySelector('.nm').textContent = it.nom; r.querySelector('button').onclick = () => setDoc(ref('reglages', 'produitsMasques'), { keys: prodMasques.filter(x => x !== k) }); rows.append(r); });
+    box.append(rows);
+  }
 }
 $('npAdd').onclick = async () => {
   const nom = $('npNom').value.trim(), format = $('npFormat').value.trim();
@@ -1892,7 +1988,8 @@ $('npAdd').onclick = async () => {
   const key = 'm_' + slug(nom).replace(/-/g, '_').slice(0, 60);
   if (catalogue().some(x => x.key === key)) return $('npErr').textContent = 'Ce produit existe déjà.';
   try {
-    await setDoc(ref('reglages', 'produitsPerso'), { items: [...prodPerso, { key, nom, format: format || '', cat }] });
+    if (!npZones.length) return $('npErr').textContent = 'Choisis au moins une zone.';
+    await setDoc(ref('reglages', 'produitsPerso'), { items: [...prodPerso, { key, nom, format: format || '', cat, zones: npZones.slice() }] });
     $('npNom').value = ''; $('npFormat').value = ''; $('npErr').textContent = '';
     toast('Produit ajouté', nom + ' · ' + cat, false);
   } catch (e) { $('npErr').textContent = errText(e); }
@@ -2308,6 +2405,13 @@ async function decideDem(d, ok, comment, err) {
     apply();
   });
 })();
+
+/* ---------- Flèche de retour en haut à gauche : même effet que le bouton « Retour » de l'écran ---------- */
+$('topBack').onclick = () => {
+  const sec = $(screen); if (!sec) return;
+  const b = sec.querySelector('button.link[id$="Back"]') || sec.querySelector('#waitHome') || [...sec.querySelectorAll('button.link')].pop();
+  if (b) b.click(); else { show('sHome'); renderHome(); }
+};
 
 /* ---------- Notifications ---------- */
 let swReg = null;
