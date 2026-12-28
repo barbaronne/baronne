@@ -193,6 +193,33 @@
   .prow .pn { display:flex; align-items:center; gap:12px; margin-bottom:10px; } .prow .pn .av { width:36px; height:36px; font-size:16px; }
   .prow .pn b { display:block; font-weight:400; font-size:18px; } .prow .pn small { color:var(--muted); font-size:13px; font-style:italic; }
   .seg.s3 { grid-template-columns:repeat(3, 1fr); margin:0; }
+  /* Planning */
+  .weeknav { display:flex; align-items:center; justify-content:space-between; margin:0 0 12px; } .weeknav span { font-size:17px; } .weeknav .mini { margin:0; width:44px; }
+  .seg.s2 { grid-template-columns:1fr 1fr; }
+  .dayrow { align-items:center; } .dayrow.today { background:color-mix(in srgb, var(--gold) 10%, transparent); }
+  .dj { flex:1; } .dj b { display:block; font-weight:400; font-size:17px; } .dj small, .dc small { color:var(--muted); font-size:13px; font-style:italic; }
+  .dc { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .chip { display:inline-block; font-family:var(--sans); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; border-radius:3px; padding:5px 8px 4px; }
+  .c-ouv { background:color-mix(in srgb, var(--gold) 22%, transparent); color:var(--gold-ink); }
+  .c-mid { background:color-mix(in srgb, var(--gold) 40%, transparent); color:var(--ink); }
+  .c-fer { background:var(--out); color:var(--out-ink); }
+  .c-cou { background:transparent; color:var(--gold-ink); box-shadow:inset 0 0 0 1px var(--gold); }
+  .c-off { background:var(--fill); color:var(--muted); }
+  .c-abs { background:color-mix(in srgb, var(--stop) 14%, transparent); color:var(--stop); }
+  .c-none { background:transparent; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:72px repeat(7, 1fr); gap:3px; background:var(--card); border:1px solid var(--line); border-radius:4px; padding:8px 6px; overflow-x:auto; }
+  .gh { font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gold-ink); text-align:center; padding:4px 0; }
+  .gh small { display:block; color:var(--muted); font-weight:500; } .gh.today { background:color-mix(in srgb, var(--gold) 14%, transparent); border-radius:3px; }
+  .gn { font-size:14px; display:flex; align-items:center; padding-left:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .gn.me { color:var(--gold-ink); } .gn.tot { font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .gc { height:34px; border:0; border-radius:3px; font-family:var(--sans); font-size:9px; font-weight:700; letter-spacing:.02em; padding:0; cursor:pointer; }
+  .gc:disabled { cursor:default; } .gc.c-none { box-shadow:inset 0 0 0 1px var(--line); }
+  .gt { text-align:center; font-family:var(--sans); font-size:12px; color:var(--muted); padding:4px 0; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:8; display:flex; align-items:flex-end; justify-content:center; }
+  .sheetin { background:var(--bg); width:100%; max-width:460px; border-radius:10px 10px 0 0; padding:18px 16px calc(10px + env(safe-area-inset-bottom)); max-height:80vh; overflow:auto; animation:up .2s ease both; }
+  @keyframes up { from { transform:translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
+  .codes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .codebtn { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px; border:1px solid var(--line); border-radius:4px; background:var(--card); cursor:pointer; text-align:left; }
+  .codebtn small { color:var(--muted); font-family:var(--serif); font-size:13px; font-style:italic; } .codebtn:active { border-color:var(--gold); }
 </style>
 </head>
 <body>
@@ -237,6 +264,7 @@
 
     <h3>Aujourd'hui</h3>
     <div class="rows">
+      <button class="row act" id="planBtn"><span>Planning</span><span class="t" id="planTxt">›</span></button>
       <div class="row" id="myPosteRow" hidden><span>Mon poste</span><span class="t" id="myPosteTxt"></span></div>
       <button class="row act" id="myCloseBtn"><span>Ma fermeture</span><span class="t" id="myCloseTxt">›</span></button>
       <button class="row act" id="dlcBtn"><span>Contrôle DLC</span><span class="t" id="dlcTxt">›</span></button>
@@ -332,6 +360,20 @@
     <button class="link" id="invBack">Retour</button>
   </section>
 
+  <!-- 13. Planning -->
+  <section id="sPlan" hidden>
+    <h2 class="title">Planning</h2>
+    <div class="weeknav"><button class="mini" id="wkPrev">‹</button><span id="wkLbl"></span><button class="mini" id="wkNext">›</button></div>
+    <div class="seg s2" id="planTabs"><button data-v="moi">Ma semaine</button><button data-v="equipe">L'équipe</button></div>
+    <p class="sub" id="planInfo"></p>
+    <div id="planBody"></div>
+    <div id="planMgr" hidden>
+      <div class="two"><button class="ghost" id="planCopy">Copier la semaine d'avant</button><button class="punch in slim" id="planPublish"><b>Publier</b></button></div>
+    </div>
+    <button class="link" id="planBack">Retour</button>
+  </section>
+  <div class="sheet" id="codeSheet" hidden><div class="sheetin"><div class="rt" id="codeFor"></div><div class="codes" id="codeList"></div><button class="link" id="codeCancel">Annuler</button></div></div>
+
   <!-- 12. Postes du jour (managers) -->
   <section id="sPostes" hidden>
     <h2 class="title">Postes du jour</h2>
@@ -361,7 +403,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -403,7 +445,7 @@ const col = c => collection(db, base + '/' + c);
 const ref = (c, id) => doc(db, base + '/' + c + '/' + id);
 
 const $ = id => document.getElementById(id);
-const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes'];
+const SECTIONS = ['loading', 'sNames', 'sPin', 'sHome', 'sChoice', 'sCheck', 'sFinish', 'sWait', 'sVal', 'sAssign', 'sDlc', 'sInv', 'sPostes', 'sPlan'];
 let screen = 'loading';
 const show = id => { screen = id; SECTIONS.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -518,7 +560,7 @@ async function login() {
 }
 
 /* ---------- 3. Accueil ---------- */
-let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [], postes = {}, planning = [];
+let me = null, docs = [], fermetures = [], myRequest = null, reglages = { types: [] }, membres = [], dlc = {}, affects = [], postes = {}, planning = [], weekPlan = null;
 const unsubs = [];
 const isManager = () => me && me.role === 'manager';
 
@@ -552,6 +594,7 @@ function listen() {
   unsubs.push(onSnapshot(query(col('affectations'), where('date', 'in', [dayKey(now), yesterdayKey(now)])), snap => {
     affects = snap.docs.map(d => d.data()); refresh();
   }));
+  unsubs.push(onSnapshot(ref('plannings', mondayOf(now)), snap => { weekPlan = snap.exists() ? snap.data() : null; refresh(); }));
   unsubs.push(onSnapshot(ref('postes', serviceDay(now)), snap => { postes = (snap.data() || {}).postes || {}; refresh(); }));
   unsubs.push(onSnapshot(ref('planning', serviceDay(now)), snap => { planning = (snap.data() || {}).personnes || []; refresh(); }));
   unsubs.push(onSnapshot(ref('dlc', serviceDay(now)), snap => { dlc = (snap.data() || {}).zones || {}; refresh(); if (screen === 'sDlc') renderDlc(); }));
@@ -634,6 +677,11 @@ function renderHome() {
     btn.disabled = true;
   }
   const POSTE = { office: 'Office', salle: 'Bar · salle', bar: 'Bar · bar' };
+  {
+    const idx = (new Date(dayKey(now) + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const mine = weekPlan && weekPlan.publie !== false ? (weekPlan.lignes || {})[me.prenom] : null;
+    $('planTxt').textContent = mine && mine[idx] ? 'Aujourd’hui : ' + codeInfo(mine[idx]).c.toLowerCase() + ' ›' : '›';
+  }
   $('myPosteRow').hidden = !postes[me.prenom];
   $('myPosteTxt').textContent = POSTE[postes[me.prenom]] || '';
   if (isManager()) { const n = Object.keys(postes).filter(k => postes[k]).length; $('postesTxt').textContent = n ? n + ' attribué' + (n > 1 ? 's' : '') + ' ›' : 'À faire ›'; $('postesTxt').classList.toggle('warn', !n); }
@@ -1226,6 +1274,154 @@ $('postesSave').onclick = async () => {
     toast('Postes enregistrés', 'Chacun reçoit son poste en notification', false);
     afterPostes();
   } catch (e) { $('postesErr').textContent = errText(e); }
+};
+
+/* ---------- 13. Planning ---------- */
+// Horaires de référence (onglet Compteurs du fichier d'heures). Les officiers ont leurs propres horaires.
+const CODES = [
+  { c: 'OUVERTURE', s: 'Ouv.', cls: 'c-ouv', h: { def: '10:00 – 19:00', Officier: '09:00 – 18:00' } },
+  { c: 'JOURNÉE', s: 'Jour.', cls: 'c-ouv', h: { def: '12:00 – 21:00' } },
+  { c: 'CONTINU', s: 'Cont.', cls: 'c-ouv', h: { def: '12:00 – 22:00' } },
+  { c: 'MIDDLE', s: 'Mid.', cls: 'c-mid', h: { def: '16:00 – 01:00' } },
+  { c: 'FERMETURE', s: 'Ferm.', cls: 'c-fer', h: { def: '17:00 – 02:00' } },
+  { c: 'COUPURE', s: 'Coup.', cls: 'c-cou', h: { def: '12:00 – 15:30 · 20:00 – 01:00', Officier: '10:30 – 15:00 · 19:00 – 00:00' } },
+  { c: 'OFF', s: '—', cls: 'c-off', h: { def: 'Repos' } },
+  { c: 'RECUP', s: 'Réc.', cls: 'c-off', h: { def: 'Récupération' } },
+  { c: 'CP', s: 'CP', cls: 'c-abs', h: { def: 'Congé payé' } },
+  { c: 'MALADIE', s: 'Mal.', cls: 'c-abs', h: { def: 'Maladie' } },
+  { c: 'ECOLE', s: 'École', cls: 'c-abs', h: { def: 'École' } },
+  { c: 'FORMATION', s: 'Form.', cls: 'c-abs', h: { def: 'Formation' } },
+  { c: 'FÉRIÉ', s: 'Férié', cls: 'c-abs', h: { def: 'Jour férié' } },
+  { c: 'SANS SOLDE', s: 'S.S.', cls: 'c-abs', h: { def: 'Sans solde' } }
+];
+const codeInfo = c => CODES.find(x => x.c === String(c || '').trim().toUpperCase()) || (c ? { c, s: String(c).slice(0, 5), cls: 'c-abs', h: { def: c } } : null);
+const hoursOf = (c, groupe) => { const i = codeInfo(c); return i ? (i.h[groupe] || i.h.def) : ''; };
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const mondayOf = d => { const k = dayKey(d); const [y, m, dd] = k.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd)); const wd = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - wd); return t.toISOString().slice(0, 10); };
+const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.toISOString().slice(0, 10); };
+let planWeek = mondayOf(new Date()), planView = 'moi', planDoc = null, planUnsub = null, planDirty = false;
+
+function openPlanning() { planWeek = mondayOf(new Date()); show('sPlan'); loadWeek(); }
+function loadWeek() {
+  if (planUnsub) planUnsub();
+  planDoc = null; planDirty = false; renderPlan();
+  planUnsub = onSnapshot(ref('plannings', planWeek), snap => { if (!planDirty) { planDoc = snap.exists() ? snap.data() : null; renderPlan(); } });
+}
+$('planBtn').onclick = openPlanning;
+$('planBack').onclick = () => { if (planUnsub) planUnsub(); planUnsub = null; show('sHome'); renderHome(); };
+$('wkPrev').onclick = () => { planWeek = addDays(planWeek, -7); loadWeek(); };
+$('wkNext').onclick = () => { planWeek = addDays(planWeek, 7); loadWeek(); };
+$('planTabs').querySelectorAll('button').forEach(b => b.onclick = () => { planView = b.dataset.v; renderPlan(); });
+
+function renderPlan() {
+  const end = addDays(planWeek, 6);
+  $('wkLbl').textContent = 'Du ' + frDate(planWeek) + ' au ' + frDate(end);
+  $('planTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === planView));
+  const mgr = isManager();
+  const visible = planDoc && (planDoc.publie || mgr);
+  $('planMgr').hidden = !(mgr && planView === 'equipe');
+  if (mgr) $('planPublish').querySelector('b').textContent = planDoc && planDoc.publie && !planDirty ? 'Publié ✓' : 'Publier';
+  const body = $('planBody'); body.innerHTML = '';
+  if (!visible) {
+    $('planInfo').textContent = mgr && planView === 'equipe' ? 'Semaine vide. Touche une case pour mettre un horaire, ou copie la semaine d’avant.' : 'Le planning de cette semaine n’est pas encore publié.';
+    if (!(mgr && planView === 'equipe')) return;
+  } else {
+    $('planInfo').textContent = planDoc.source === 'sheet' ? 'Planning du fichier Google, mis à jour tout seul.' : (planDoc.publie ? 'Publié' + (planDoc.par ? ' par ' + planDoc.par : '') + '.' : 'Brouillon : l’équipe ne le voit pas encore.');
+  }
+  const d = planDoc || { lignes: {}, ordre: [], groupes: {}, events: {} };
+  if (planView === 'moi') {
+    const mine = (d.lignes || {})[me.prenom] || (d.lignes || {})[Object.keys(d.lignes || {}).find(k => k.toLowerCase() === me.prenom.toLowerCase())];
+    const grp = (d.groupes || {})[me.prenom] || (me.role === 'officier' ? 'Officier' : 'Bar');
+    const rows = document.createElement('div'); rows.className = 'rows';
+    JOURS.forEach((j, i) => {
+      const date = addDays(planWeek, i), c = mine ? mine[i] : '', info = codeInfo(c);
+      const r = document.createElement('div'); r.className = 'row dayrow' + (date === dayKey(new Date()) ? ' today' : '');
+      r.innerHTML = '<div class="dj"><b></b><small></small></div><div class="dc"><span class="chip"></span><small></small></div>';
+      r.querySelector('.dj b').textContent = j; r.querySelector('.dj small').textContent = frDate(date) + ((d.events || {})[i] ? ' · ' + d.events[i] : '');
+      const chip = r.querySelector('.chip');
+      if (info) { chip.textContent = info.c; chip.className = 'chip ' + info.cls; r.querySelector('.dc small').textContent = hoursOf(c, grp); }
+      else { chip.textContent = 'Non planifié'; chip.className = 'chip c-none'; }
+      rows.append(r);
+    });
+    body.append(rows);
+    return;
+  }
+  // Vue équipe : grille
+  const people = (d.ordre && d.ordre.length ? d.ordre : Object.keys(d.lignes || {}));
+  const all = mgr ? [...new Set([...people, ...membres.filter(m => m.actif).map(m => m.prenom)])] : people;
+  const g = document.createElement('div'); g.className = 'grid';
+  let html = '<div class="gh"></div>' + JOURS.map((j, i) => '<div class="gh' + (addDays(planWeek, i) === dayKey(new Date()) ? ' today' : '') + '">' + j.slice(0, 3) + '<small>' + frDate(addDays(planWeek, i)).slice(0, 2) + '</small></div>').join('');
+  all.forEach(p => {
+    const codes = (d.lignes || {})[p] || [];
+    html += '<div class="gn' + (p === me.prenom ? ' me' : '') + '">' + esc(p) + '</div>';
+    for (let i = 0; i < 7; i++) { const inf = codeInfo(codes[i]); html += '<button class="gc ' + (inf ? inf.cls : 'c-none') + '" data-p="' + esc(p) + '" data-i="' + i + '"' + (mgr ? '' : ' disabled') + '>' + (inf ? esc(inf.s) : '') + '</button>'; }
+  });
+  // Totaux du jour (comme dans le fichier) : ouvertures et fermetures
+  const count = (i, cls) => all.filter(p => { const inf = codeInfo(((d.lignes || {})[p] || [])[i]); return inf && inf.cls === cls; }).length;
+  html += '<div class="gn tot">Ouv.</div>' + [0, 1, 2, 3, 4, 5, 6].map(i => '<div class="gt">' + count(i, 'c-ouv') + '</div>').join('');
+  html += '<div class="gn tot">Ferm.</div>' + [0, 1, 2, 3, 4, 5, 6].map(i => '<div class="gt">' + count(i, 'c-fer') + '</div>').join('');
+  g.innerHTML = html;
+  if (mgr) g.querySelectorAll('.gc').forEach(b => b.onclick = () => pickCode(b.dataset.p, Number(b.dataset.i)));
+  body.append(g);
+  const leg = document.createElement('p'); leg.className = 'foot';
+  leg.textContent = 'Ouv. ouverture · Jour. journée · Cont. continu · Mid. middle · Ferm. fermeture · Coup. coupure · Réc. récup';
+  body.append(leg);
+}
+function ensureDraft() {
+  if (!planDoc || planDoc.source === 'sheet') {
+    const base = planDoc ? JSON.parse(JSON.stringify(planDoc)) : { lignes: {}, groupes: {}, events: {}, ordre: [] };
+    planDoc = Object.assign(base, { semaine: planWeek, source: 'appli', publie: false });
+  }
+  planDoc.lignes = planDoc.lignes || {}; planDoc.ordre = planDoc.ordre || [];
+}
+function pickCode(p, i) {
+  $('codeFor').textContent = p + ' · ' + JOURS[i] + ' ' + frDate(addDays(planWeek, i));
+  const grp = ((planDoc || {}).groupes || {})[p] || ((membres.find(m => m.prenom === p) || {}).role === 'officier' ? 'Officier' : 'Bar');
+  const box = $('codeList'); box.innerHTML = '';
+  [...CODES, { c: '', s: '', cls: 'c-none', h: { def: 'Effacer' } }].forEach(x => {
+    const b = document.createElement('button'); b.className = 'codebtn';
+    b.innerHTML = '<span class="chip ' + x.cls + '"></span><small></small>';
+    b.querySelector('.chip').textContent = x.c || 'Vide'; b.querySelector('small').textContent = x.c ? (x.h[grp] || x.h.def) : 'Effacer la case';
+    b.onclick = () => setCode(p, i, x.c);
+    box.append(b);
+  });
+  $('codeSheet').hidden = false;
+}
+$('codeCancel').onclick = () => { $('codeSheet').hidden = true; };
+$('codeSheet').onclick = e => { if (e.target.id === 'codeSheet') $('codeSheet').hidden = true; };
+async function setCode(p, i, c) {
+  $('codeSheet').hidden = true;
+  ensureDraft();
+  const row = (planDoc.lignes[p] || ['', '', '', '', '', '', '']).slice(); row[i] = c;
+  planDoc.lignes[p] = row;
+  if (!planDoc.ordre.includes(p)) planDoc.ordre.push(p);
+  planDoc.publie = false;
+  await savePlan();
+}
+async function savePlan(extra) {
+  planDirty = true; renderPlan();
+  try {
+    const data = Object.assign({}, planDoc, { semaine: planWeek, source: 'appli', par: me.prenom, majLe: serverTimestamp() }, extra || {});
+    delete data.notifPublie;
+    await setDoc(ref('plannings', planWeek), data);
+  } catch (e) { toast('Pas enregistré', errText(e), true); }
+  planDirty = false;
+}
+$('planCopy').onclick = async () => {
+  const prev = (await getDoc(ref('plannings', addDays(planWeek, -7)))).data();
+  if (!prev) return toast('Rien à copier', 'La semaine d’avant est vide', true);
+  if (planDoc && Object.keys(planDoc.lignes || {}).length && !confirm('Remplacer cette semaine par celle d’avant ?')) return;
+  planDoc = { lignes: prev.lignes || {}, groupes: prev.groupes || {}, ordre: prev.ordre || [], events: {}, publie: false, source: 'appli' };
+  await savePlan();
+  toast('Semaine copiée', 'Vérifie, puis publie', false);
+};
+$('planPublish').onclick = async () => {
+  if (!planDoc) return;
+  ensureDraft();
+  planDoc.publie = true;
+  await savePlan({ publie: true, publieLe: new Date().toISOString() });
+  ping();
+  toast('Planning publié', 'L’équipe reçoit une notification', false);
 };
 
 /* ---------- Notifications ---------- */
