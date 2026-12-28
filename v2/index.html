@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Baronne (test)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -25,7 +25,8 @@
       --ink:#fff; --muted:#8d8d93; --line:rgba(84,84,88,.55);
       --blue:#0a84ff; --ok:#30d158; --stop:#ff453a; --warn:#ff9f0a; }
   }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html, body { background:var(--bg); }
   body { margin:0; min-height:100vh; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; letter-spacing:-.01em; }
   main { max-width:460px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
