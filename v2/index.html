@@ -727,7 +727,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -2096,8 +2096,8 @@ let dWeek = 0, dPoint = [], dFerm = [], dUnsubs = [], dWeekKey = '', dPlan = nul
 // - service continu : 30 min de pause déduites (ex. FERMETURE 17h–02h = 8h30) ;
 // - coupure : pas de déduction (coupure barman 8h30, coupure officier 9h30) ;
 // - arrivée en avance jusqu'à 3h : comptée à partir de l'heure du shift ;
-// - heures sup au-delà de 42h par semaine.
-const PAUSE = 30, AVANCE_MAX = 180, CONTRAT_MIN = 42 * 60;
+// - contrats de 39h : heures sup au-delà de 39h par semaine.
+const PAUSE = 30, AVANCE_MAX = 180, CONTRAT_MIN = 39 * 60;
 const plages = (c, grp) => { const out = []; String(hoursOf(c, grp) || '').replace(/(\d{1,2})[:h](\d{2})\s*[–-]\s*(\d{1,2})[:h](\d{2})/g, (m, a, b, c2, d) => { const s = +a * 60 + +b; let x = (+c2 * 60 + +d) - s; if (x <= 0) x += 1440; out.push({ s, x }); }); return out; };
 const planMin = (c, grp) => { const p = plages(c, grp); const t = p.reduce((a, x) => a + x.x, 0); return p.length === 1 ? Math.max(0, t - PAUSE) : t; };
 const minParis = d => hourParis(d) * 60 + Number(new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, minute: 'numeric' }).format(d));
@@ -2155,7 +2155,7 @@ function renderDash() {
   Object.keys(people).filter(n => n !== '?').sort((a, b) => people[b].w - people[a].w).forEach(n => {
     const x = people[n]; tw += x.w; tp += x.p; nOubli += x.oublis;
     const over = x.w > CONTRAT_MIN;
-    dRow(hb, n, fmtH(x.w) + (x.p ? ' / ' + fmtH(x.p) : ''), over || x.oublis ? 'warn' : '', (over ? '+' + fmtH(x.w - CONTRAT_MIN) + ' au-delà de 42h · ' : '') + (x.oublis ? x.oublis + ' oubli' + (x.oublis > 1 ? 's' : '') + ' de dépointage' : (x.p ? (x.w - x.p >= 0 ? '+' : '') + fmtH(x.w - x.p) + ' vs planning' : 'pas au planning')));
+    dRow(hb, n, fmtH(x.w) + (x.p ? ' / ' + fmtH(x.p) : ''), over || x.oublis ? 'warn' : '', (over ? '+' + fmtH(x.w - CONTRAT_MIN) + ' au-delà de 39h · ' : '') + (x.oublis ? x.oublis + ' oubli' + (x.oublis > 1 ? 's' : '') + ' de dépointage' : (x.p ? (x.w - x.p >= 0 ? '+' : '') + fmtH(x.w - x.p) + ' vs planning' : 'pas au planning')));
   });
   dEmpty(hb, 'Aucun pointage cette semaine');
   $('dHoursNote').textContent = 'Total équipe : ' + fmtH(tw) + ' pointées' + (tp ? ' sur ' + fmtH(tp) + ' prévues' : '') + ' · semaine du ' + frDate(wk) + '. Mêmes règles que le fichier d’heures : 30 min de pause sur un service continu, rien sur une coupure, arrivée en avance comptée à l’heure du shift.';
