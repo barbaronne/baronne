@@ -727,7 +727,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, persistentLocalCache, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where,
   onSnapshot, serverTimestamp, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const APP_VERSION = 26;
+const APP_VERSION = 27;
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywuZbZGnLoK64pJWsnT2V2dJy-Ju4cWkdWhuSJk1MyRiUv_VQRSXrtgv9R-UZIwFjH/exec';
 const VAPID_KEY = 'BN_kFvJediJ6KrJX6K6TjtornJPpSmqb3T8SjV144ivSYEeXOFGOmAOGWMB3Qc2WI2XFq5wytr1wkjtpU9gcZK8';
 const DLC_ZONES = ['Cage', 'Office', 'Bar'];
@@ -2091,10 +2091,14 @@ function renderModules() {
 /* ---------- 23. Tableau de bord manager ---------- */
 let dWeek = 0, dPoint = [], dFerm = [], dUnsubs = [], dWeekKey = '', dPlan = null;
 // minutes prévues d'un code : somme des plages « 17:00–02:00 + 20:00–01:00 »
-const planMin = (c, grp) => { let t = 0; String(hoursOf(c, grp) || '').replace(/(\d{1,2})[:h](\d{2})\s*[–-]\s*(\d{1,2})[:h](\d{2})/g, (m, a, b, c2, d) => { let x = (+c2 * 60 + +d) - (+a * 60 + +b); if (x <= 0) x += 1440; t += x; }); return t; };
+// Pause : 30 min par service, sauf le service du soir d'une coupure officier.
+const PAUSE = 30;
+const planMin = (c, grp) => { let t = 0, i = 0; const offCoupure = /COUPURE OFFICIER/i.test(String(c || '')); String(hoursOf(c, grp) || '').replace(/(\d{1,2})[:h](\d{2})\s*[–-]\s*(\d{1,2})[:h](\d{2})/g, (m, a, b, c2, d) => { let x = (+c2 * 60 + +d) - (+a * 60 + +b); if (x <= 0) x += 1440; const pause = (offCoupure && i > 0) ? 0 : PAUSE; t += Math.max(0, x - pause); i++; }); return t; };
 const fmtH = m => { const neg = m < 0; m = Math.round(Math.abs(m)); return (neg ? '−' : '') + Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
 // minutes pointées dans un doc de pointage (un service en cours compte jusqu'à maintenant)
-const workedMin = (d, now) => { let t = 0; [['a1', 'd1'], ['a2', 'd2']].forEach(([a, b]) => { const A = ts(d[a]); if (!A) return; const B = ts(d[b]) || (now - A < MAX_SERVICE_HOURS * 3600000 ? now : null); if (B && B > A) t += (B - A) / 60000; }); return t; };
+// officier : pas de pause sur le 2e service (coupure du soir)
+const workedMin = (d, now, officier) => { let t = 0; [['a1', 'd1'], ['a2', 'd2']].forEach(([a, b], i) => { const A = ts(d[a]); if (!A) return; const B = ts(d[b]) || (now - A < MAX_SERVICE_HOURS * 3600000 ? now : null); if (B && B > A) { const pause = (officier && i === 1) ? 0 : PAUSE; t += Math.max(0, (B - A) / 60000 - pause); } }); return t; };
+const estOfficier = (n, grps) => (grps[n] || '') === 'Officier' || ((membres.find(m => m.prenom.toLowerCase() === String(n).toLowerCase()) || {}).role === 'officier');
 const oubli = (d, today) => d.date < today && ((d.a1 && !d.d1) || (d.a2 && !d.d2));
 const nomDe = uid => ((membres.find(m => m.uid === uid) || {}).prenom) || '?';
 function dashListen() {
@@ -2131,7 +2135,7 @@ function renderDash() {
   const hb = $('dHours'); hb.innerHTML = '';
   const wk = dWeekKey, dl = (dPlan || {}).lignes || {}, dg = (dPlan || {}).groupes || {};
   const people = {};
-  dPoint.forEach(d => { const n = d.prenom || nomDe(d.uid); people[n] = people[n] || { w: 0, p: 0, oublis: 0 }; people[n].w += workedMin(d, now); if (oubli(d, today)) people[n].oublis++; });
+  dPoint.forEach(d => { const n = d.prenom || nomDe(d.uid); people[n] = people[n] || { w: 0, p: 0, oublis: 0 }; people[n].w += workedMin(d, now, estOfficier(n, dg)); if (oubli(d, today)) people[n].oublis++; });
   Object.keys(dl).forEach(n => { people[n] = people[n] || { w: 0, p: 0, oublis: 0 }; people[n].p = (dl[n] || []).reduce((t, c) => t + planMin(c, dg[n] || 'Bar'), 0); });
   let tw = 0, tp = 0, nOubli = 0;
   Object.keys(people).filter(n => n !== '?').sort((a, b) => people[b].w - people[a].w).forEach(n => {
@@ -2140,7 +2144,7 @@ function renderDash() {
     dRow(hb, n, fmtH(x.w) + (x.p ? ' / ' + fmtH(x.p) : ''), over || x.oublis ? 'warn' : '', (over ? 'au-delà de 39h · ' : '') + (x.oublis ? x.oublis + ' oubli' + (x.oublis > 1 ? 's' : '') + ' de dépointage' : (x.p ? (x.w - x.p >= 0 ? '+' : '') + fmtH(x.w - x.p) + ' vs planning' : 'pas au planning')));
   });
   dEmpty(hb, 'Aucun pointage cette semaine');
-  $('dHoursNote').textContent = 'Total équipe : ' + fmtH(tw) + ' pointées' + (tp ? ' sur ' + fmtH(tp) + ' prévues' : '') + ' · semaine du ' + frDate(wk) + '. Pauses non déduites.';
+  $('dHoursNote').textContent = 'Total équipe : ' + fmtH(tw) + ' pointées' + (tp ? ' sur ' + fmtH(tp) + ' prévues' : '') + ' · semaine du ' + frDate(wk) + '. Pauses de 30 min déduites par service (pas sur le soir d’une coupure officier).';
   // --- Fermetures
   const fb = $('dClose'); fb.innerHTML = '';
   const fs = dFerm.filter(f => f.statut !== 'annulee');
